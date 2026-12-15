@@ -125,6 +125,8 @@ jobs:
   container-iac:
     permissions:
       contents: read
+      actions: read
+      security-events: write
     uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@d68ecd9aee85456463a8295e48d410ea66001779 # 6.15.0
     with:
       compose_files: compose.e2e.yaml
