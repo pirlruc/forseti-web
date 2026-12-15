@@ -24,38 +24,16 @@ jobs:
       actions: write
       packages: read
       pull-requests: write
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@0840bcd1d98663653883c778e6bdde5de34df1d4 # 1.3.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@7b21c748677de117970eaf8dfdc06b0c2c7fcc48 # 1.4.0
     with:
-      devops_ref: 0840bcd1d98663653883c778e6bdde5de34df1d4
+      devops_ref: 7b21c748677de117970eaf8dfdc06b0c2c7fcc48
       node_version: "24"
       lint_command: npm run lint
       typecheck_command: npm run typecheck
       test_command: npm run test:coverage
+      build_command: npm run build
       statement_coverage: 95
       branch_coverage: 95
-
-  build:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10 # CI-003
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install and build production bundle with size budget
-        run: |
-          set -euo pipefail
-          npm ci
-          npm run build
 
   e2e:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -69,7 +47,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -88,22 +66,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Prepare API image from api.lock
+      - name: Pull API image from api.lock
         id: api_image
         run: |
           set -euo pipefail
           IMAGE="$(node -e 'const l=JSON.parse(require("node:fs").readFileSync("api.lock","utf8")); process.stdout.write(l.image || "");')"
-          BOOTSTRAP="$(node -e 'const l=JSON.parse(require("node:fs").readFileSync("api.lock","utf8")); process.stdout.write(l.bootstrap_commit || "");')"
-          if [[ -n "${IMAGE}" ]]; then
-            docker pull "${IMAGE}"
-            echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
-          else
-            git clone --filter=blob:none https://github.com/pirlruc/forseti-api.git _api
-            git -C _api fetch --depth 1 origin "${BOOTSTRAP}"
-            git -C _api checkout --detach FETCH_HEAD
-            docker build --build-context "web-assets=${PWD}/dist" -t forseti:local _api
-            echo "image=forseti:local" >> "${GITHUB_OUTPUT}"
-          fi
+          test -n "${IMAGE}"
+          docker pull "${IMAGE}"
+          echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
 
       - name: Start E2E Compose stack and seed synthetic data
         env:
@@ -138,11 +108,11 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@d68ecd9aee85456463a8295e48d410ea66001779 # 6.15.0
+    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@dd23f7c382691b2481641cd45c38bb0ef5ad3211 # 6.16.1
     with:
       compose_files: compose.e2e.yaml
       blocking: true
-      scripts_ref: d68ecd9aee85456463a8295e48d410ea66001779
+      scripts_ref: dd23f7c382691b2481641cd45c38bb0ef5ad3211
 
   docs:
     permissions:
@@ -162,6 +132,7 @@ jobs:
         .github/workflows/ci.yml
         .github/workflows/release.yml
         .github/workflows/stryker.yml
+        .github/workflows/scorecard.yml
       run_link_lint: true
       run_hygiene: true
       hygiene_owners: pirlruc,NjordLabs,NidavellirMetal
@@ -237,7 +208,6 @@ jobs:
     if: always()
     needs:
       - node-quality
-      - build
       - e2e
       - container-iac
       - docs

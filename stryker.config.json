@@ -5,6 +5,7 @@
     "command": "npm test"
   },
   "mutate": [
+    "src/api/client.ts",
     "src/state/**/*.ts",
     "src/coverage/**/*.ts",
     "src/i18n/audit.ts",

@@ -1,59 +1,28 @@
 /** Pure UI state model for Forseti routing, filters, pagination, and deviation tabs. */
 
-/** Deprecated status filter for the guardrails search view. */
-export type DeprecatedFilter = "all" | "active" | "deprecated";
+import type {
+  AppRoute,
+  DeprecatedFilter,
+  DeviationSort,
+  DeviationsAction,
+  DeviationsState,
+  DeviationTab,
+  FacetKey,
+  GuardrailsAction,
+  GuardrailsState,
+} from "./types.ts";
 
-/** Facet filter keys supported on `/guardrails`. */
-export type FacetKey = "kind" | "pack" | "language" | "category";
-
-/** Guardrails catalog filter and pagination state. */
-export interface GuardrailsState {
-  readonly q: string;
-  readonly pack: string | null;
-  readonly kind: string | null;
-  readonly language: string | null;
-  readonly category: string | null;
-  readonly version: string | null;
-  readonly deprecated: DeprecatedFilter;
-  readonly cursor: string | null;
-  readonly seenCursors: readonly string[];
-}
-
-/** Actions modifying guardrails filter and cursor state. */
-export type GuardrailsAction =
-  | { readonly type: "setQuery"; readonly value: string }
-  | { readonly type: "setVersion"; readonly value: string | null }
-  | { readonly type: "setDeprecated"; readonly value: DeprecatedFilter }
-  | { readonly type: "toggleFacet"; readonly key: FacetKey; readonly value: string }
-  | { readonly type: "clearFilters" }
-  | { readonly type: "advanceCursor"; readonly nextCursor: string | null };
-
-/** Deviation dashboard date filter tab. */
-export type DeviationTab = "all" | "review_expired" | "review_due_30d";
-
-/** Deviation dashboard filter and pagination state. */
-export interface DeviationsState {
-  readonly tab: DeviationTab;
-  readonly finding: string | null;
-  readonly cursor: string | null;
-  readonly seenCursors: readonly string[];
-}
-
-/** Actions modifying deviation dashboard state. */
-export type DeviationsAction =
-  | { readonly type: "setTab"; readonly tab: DeviationTab }
-  | { readonly type: "setFinding"; readonly finding: string | null }
-  | { readonly type: "advanceCursor"; readonly nextCursor: string | null };
-
-/** Parsed SPA client-side route. */
-export type AppRoute =
-  | { readonly page: "login" }
-  | { readonly page: "guardrails" }
-  | { readonly page: "guardrailDetail"; readonly gid: string; readonly version: string | null }
-  | { readonly page: "repos" }
-  | { readonly page: "repoDetail"; readonly owner: string; readonly name: string }
-  | { readonly page: "deviations" }
-  | { readonly page: "adminImport" };
+export type {
+  AppRoute,
+  DeprecatedFilter,
+  DeviationSort,
+  DeviationsAction,
+  DeviationsState,
+  DeviationTab,
+  FacetKey,
+  GuardrailsAction,
+  GuardrailsState,
+};
 
 /** Initial guardrails filter state. */
 export const INITIAL_GUARDRAILS_STATE: GuardrailsState = {
@@ -72,6 +41,9 @@ export const INITIAL_GUARDRAILS_STATE: GuardrailsState = {
 export const INITIAL_DEVIATIONS_STATE: DeviationsState = {
   tab: "all",
   finding: null,
+  repo: "",
+  gid: "",
+  sort: "",
   cursor: null,
   seenCursors: [],
 };
@@ -117,20 +89,39 @@ export function guardrailsReducer(
   if (action.type === "clearFilters") {
     return { ...INITIAL_GUARDRAILS_STATE, version: state.version };
   }
+  if (action.type === "sync") {
+    return parseGuardrailsQuery(action.search);
+  }
   const paged = resolveNextCursor(state.cursor, state.seenCursors, action.nextCursor);
   return { ...state, ...paged };
 }
 
-/** Pure reducer for `/deviations` tab, finding filter, and cursor state. */
+function resetDevPagination(state: DeviationsState, patch: Partial<DeviationsState>): DeviationsState {
+  return { ...state, ...patch, cursor: null, seenCursors: [] };
+}
+
+/** Pure reducer for `/deviations` tab, filters, sort, and cursor state. */
 export function deviationsReducer(
   state: DeviationsState,
   action: DeviationsAction,
 ): DeviationsState {
   if (action.type === "setTab") {
-    return { ...state, tab: action.tab, cursor: null, seenCursors: [] };
+    return resetDevPagination(state, { tab: action.tab });
   }
   if (action.type === "setFinding") {
-    return { ...state, finding: action.finding, cursor: null, seenCursors: [] };
+    return resetDevPagination(state, { finding: action.finding });
+  }
+  if (action.type === "setRepo") {
+    return resetDevPagination(state, { repo: action.value });
+  }
+  if (action.type === "setGid") {
+    return resetDevPagination(state, { gid: action.value });
+  }
+  if (action.type === "setSort") {
+    return resetDevPagination(state, { sort: action.value });
+  }
+  if (action.type === "sync") {
+    return parseDeviationsQuery(action.search);
   }
   const paged = resolveNextCursor(state.cursor, state.seenCursors, action.nextCursor);
   return { ...state, ...paged };
@@ -199,19 +190,73 @@ export function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Compute the `review_before` and `finding` API parameters for a deviation tab. */
+function parseDeviationTab(raw: string | null): DeviationTab {
+  if (raw === "review_expired" || raw === "review_due_30d") {
+    return raw;
+  }
+  return "all";
+}
+
+function parseDeviationSort(raw: string | null): DeviationSort {
+  if (raw === "review_asc" || raw === "review_desc") {
+    return raw;
+  }
+  return "";
+}
+
+/** Parse `/deviations` URL search params into a filter state snapshot. */
+export function parseDeviationsQuery(search: string): DeviationsState {
+  const params = new URLSearchParams(search);
+  return {
+    tab: parseDeviationTab(params.get("tab")),
+    finding: readOptionalParam(params, "finding"),
+    repo: params.get("repo") ?? "",
+    gid: params.get("gid") ?? "",
+    sort: parseDeviationSort(params.get("sort")),
+    cursor: null,
+    seenCursors: [],
+  };
+}
+
+/** Serialize deviations filter state into a shareable URL query string. */
+export function serializeDeviationsQuery(state: DeviationsState): string {
+  const params = new URLSearchParams();
+  if (state.tab !== "all") {
+    params.set("tab", state.tab);
+  }
+  setOptionalParam(params, "finding", state.finding);
+  setOptionalParam(params, "repo", state.repo);
+  setOptionalParam(params, "gid", state.gid);
+  setOptionalParam(params, "sort", state.sort === "" ? null : state.sort);
+  const encoded = params.toString();
+  return encoded === "" ? "" : `?${encoded}`;
+}
+
+/** Compute the `review_after`, `review_before`, and `finding` API parameters for a deviation tab. */
 export function deviationQueryForState(
   state: DeviationsState,
   today: Date,
-): { readonly finding: string | null; readonly review_before: string | null } {
+): {
+  readonly finding: string | null;
+  readonly review_after: string | null;
+  readonly review_before: string | null;
+} {
   if (state.tab === "review_expired") {
-    return { finding: state.finding ?? "review_expired", review_before: formatIsoDate(today) };
+    return {
+      finding: state.finding ?? "review_expired",
+      review_after: null,
+      review_before: formatIsoDate(today),
+    };
   }
   if (state.tab === "review_due_30d") {
     const due = new Date(today.getTime() + 30 * 86_400_000);
-    return { finding: state.finding, review_before: formatIsoDate(due) };
+    return {
+      finding: state.finding,
+      review_after: formatIsoDate(today),
+      review_before: formatIsoDate(due),
+    };
   }
-  return { finding: state.finding, review_before: null };
+  return { finding: state.finding, review_after: null, review_before: null };
 }
 
 function parseRepoPath(segments: readonly string[]): AppRoute {

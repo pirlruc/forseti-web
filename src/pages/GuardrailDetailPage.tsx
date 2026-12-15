@@ -2,7 +2,8 @@ import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, GuardrailDetailResponse } from "../api/client.ts";
-import { translateError } from "../i18n/index.ts";
+import { AppLink } from "../components/AppLink.tsx";
+import { translateError, translateFinding } from "../i18n/index.ts";
 import { guardrailSourceUrl } from "../state/reducer.ts";
 import { useAsyncData } from "../state/useAsyncData.ts";
 
@@ -16,22 +17,24 @@ function ThresholdsTable({
     return <p className="muted">{t("detail.noThresholds")}</p>;
   }
   return (
-    <table className="data-table" data-testid="detail-thresholds">
-      <thead>
-        <tr>
-          <th>{t("detail.columns.key")}</th>
-          <th>{t("detail.columns.defaultValue")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {thresholds.map((item) => (
-          <tr key={`${item.pack_dir}:${item.key}`}>
-            <td>{item.key}</td>
-            <td>{item.default_value}</td>
+    <div className="table-scroll">
+      <table className="data-table" data-testid="detail-thresholds">
+        <thead>
+          <tr>
+            <th>{t("detail.columns.key")}</th>
+            <th>{t("detail.columns.defaultValue")}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {thresholds.map((item) => (
+            <tr key={`${item.pack_dir}:${item.key}`}>
+              <td>{item.key}</td>
+              <td>{item.default_value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -51,50 +54,51 @@ function DeviationsTable({
     );
   }
   return (
-    <table className="data-table" data-testid="detail-deviations">
-      <thead>
-        <tr>
-          <th>{t("detail.columns.repo")}</th>
-          <th>{t("detail.columns.tag")}</th>
-          <th>{t("detail.columns.value")}</th>
-          <th>{t("detail.columns.epic")}</th>
-          <th>{t("detail.columns.review")}</th>
-          <th>{t("detail.columns.findings")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {deviations.map((dev) => {
-          const href = `/repos/${dev.repo_full_name}`;
-          return (
-            <tr key={`${dev.repo_full_name}:${String(dev.report_id)}:${dev.key ?? ""}`}>
-              <td>
-                <a
-                  href={href}
-                  data-testid={`deviating-repo-${dev.repo_full_name}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(href);
-                  }}
-                >
-                  {dev.repo_full_name}
-                </a>
-              </td>
-              <td>{dev.report_tag}</td>
-              <td>{dev.repo_value ?? dev.why}</td>
-              <td>{dev.epic}</td>
-              <td>{dev.review}</td>
-              <td>
-                {dev.findings.map((finding) => (
-                  <span key={finding} className="badge badge-danger">
-                    {finding}
-                  </span>
-                ))}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table className="data-table" data-testid="detail-deviations">
+        <thead>
+          <tr>
+            <th>{t("detail.columns.repo")}</th>
+            <th>{t("detail.columns.tag")}</th>
+            <th>{t("detail.columns.value")}</th>
+            <th>{t("detail.columns.why")}</th>
+            <th>{t("detail.columns.epic")}</th>
+            <th>{t("detail.columns.review")}</th>
+            <th>{t("detail.columns.findings")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {deviations.map((dev) => {
+            const href = `/repos/${dev.repo_full_name}`;
+            return (
+              <tr key={`${dev.repo_full_name}:${String(dev.report_id)}:${dev.key ?? ""}`}>
+                <td>
+                  <AppLink
+                    href={href}
+                    data-testid={`deviating-repo-${dev.repo_full_name}`}
+                    onNavigate={onNavigate}
+                  >
+                    {dev.repo_full_name}
+                  </AppLink>
+                </td>
+                <td>{dev.report_tag}</td>
+                <td>{dev.repo_value ?? ""}</td>
+                <td>{dev.why}</td>
+                <td>{dev.epic}</td>
+                <td>{dev.review}</td>
+                <td>
+                  {dev.findings.map((finding) => (
+                    <span key={finding} className="badge badge-danger">
+                      {translateFinding(finding)}
+                    </span>
+                  ))}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -131,21 +135,25 @@ export function GuardrailDetailPage({
   return (
     <section>
       <p>
-        <a
-          href="/guardrails"
-          data-testid="detail-back"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/guardrails");
-          }}
-        >
+        <AppLink href="/guardrails" data-testid="detail-back" onNavigate={onNavigate}>
           {t("detail.back")}
-        </a>
+        </AppLink>
       </p>
       <article className="card" data-testid="detail-main">
-        <h1 className="gid" data-testid="detail-gid">
-          {rule.gid}
-        </h1>
+        <div className="meta-row">
+          <h1 className="gid" data-testid="detail-gid">
+            {rule.gid}
+          </h1>
+          <span className="badge">{rule.version_tag}</span>
+          <span className="badge">{rule.pack_dir}</span>
+          <span className="badge">{rule.kind}</span>
+          <span className="badge">{rule.category}</span>
+          {rule.languages.map((lang) => (
+            <span key={lang} className="badge">
+              {lang}
+            </span>
+          ))}
+        </div>
         <p className="muted">{rule.section}</p>
         <p data-testid="detail-text">{rule.text}</p>
         {rule.rationale !== null ? (
@@ -175,12 +183,22 @@ export function GuardrailDetailPage({
       </section>
       <section className="card" data-testid="detail-history">
         <h2>{t("detail.history")}</h2>
-        {detail.history.map((entry) => (
-          <div key={entry.version_tag}>
-            <span className="badge">{entry.version_tag}</span>
-            <span>{entry.text}</span>
-          </div>
-        ))}
+        {detail.history.map((entry) => {
+          const verHref = `/guardrails/${encodeURIComponent(rule.gid)}?version=${encodeURIComponent(entry.version_tag)}`;
+          return (
+            <div key={entry.version_tag} className="meta-row">
+              <AppLink
+                href={verHref}
+                className="badge"
+                data-testid={`history-version-${entry.version_tag}`}
+                onNavigate={onNavigate}
+              >
+                {entry.version_tag}
+              </AppLink>
+              <span>{entry.text}</span>
+            </div>
+          );
+        })}
       </section>
     </section>
   );

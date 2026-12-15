@@ -49,6 +49,7 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
 
   useEffect(() => {
     let active = true;
+    setData(null);
     setLoading(true);
     setErrorCode(null);
     void loader()
@@ -60,6 +61,7 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
       })
       .catch((err: unknown) => {
         if (active) {
+          setData(null);
           setErrorCode(errorCodeOf(err));
           setLoading(false);
         }
@@ -70,4 +72,50 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
   }, [loader, tick]);
 
   return { data, loading, errorCode, reload };
+}
+
+/** Cursor-based "Load more" pagination state and guarded fetch helper. */
+export function useCursorLoadMore<Item>(
+  resetKey: unknown,
+  seenCursors: readonly string[],
+  fetchPage: (cursor: string) => Promise<{ readonly items: readonly Item[]; readonly next_cursor: string | null }>,
+  onAdvance: (cursor: string) => void,
+): {
+  readonly extraItems: readonly Item[];
+  readonly extraCursor: string | null | undefined;
+  readonly loadingMore: boolean;
+  readonly loadMoreError: string | null;
+  readonly loadMore: (cursor: string) => Promise<void>;
+} {
+  const [extraItems, setExtraItems] = useState<readonly Item[]>([]);
+  const [extraCursor, setExtraCursor] = useState<string | null | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setExtraItems([]);
+    setExtraCursor(undefined);
+    setLoadMoreError(null);
+  }, [resetKey]);
+
+  async function loadMore(cursor: string): Promise<void> {
+    if (loadingMore) {
+      return;
+    }
+    setLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const page = await fetchPage(cursor);
+      setExtraItems((prev) => [...prev, ...page.items]);
+      const paged = resolveNextCursor(cursor, seenCursors, page.next_cursor);
+      onAdvance(cursor);
+      setExtraCursor(paged.cursor);
+    } catch (err) {
+      setLoadMoreError(errorCodeOf(err));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return { extraItems, extraCursor, loadingMore, loadMoreError, loadMore };
 }

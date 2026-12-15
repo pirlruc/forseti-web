@@ -11,9 +11,11 @@ import {
   guardrailsReducer,
   INITIAL_DEVIATIONS_STATE,
   INITIAL_GUARDRAILS_STATE,
+  parseDeviationsQuery,
   parseGuardrailsQuery,
   parseRoute,
   resolveNextCursor,
+  serializeDeviationsQuery,
   serializeGuardrailsQuery,
   type DeprecatedFilter,
   type FacetKey,
@@ -135,17 +137,33 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
     assert.equal(expired.cursor, null);
     assert.deepEqual(deviationQueryForState(expired, today), {
       finding: "review_expired",
+      review_after: null,
       review_before: "2026-12-08",
     });
     const due = deviationsReducer(expired, { type: "setTab", tab: "review_due_30d" });
     assert.deepEqual(deviationQueryForState(due, today), {
       finding: null,
+      review_after: "2026-12-08",
       review_before: "2027-01-07",
     });
     const filtered = deviationsReducer(due, { type: "setFinding", finding: "missing_epic" });
     assert.equal(filtered.finding, "missing_epic");
+    const withRepo = deviationsReducer(filtered, { type: "setRepo", value: "pirlruc/demo" });
+    const withGid = deviationsReducer(withRepo, { type: "setGid", value: "PY-TEST-002" });
+    const withSort = deviationsReducer(withGid, { type: "setSort", value: "review_asc" });
+    const queryStr = serializeDeviationsQuery(withSort);
+    assert.equal(
+      queryStr,
+      "?tab=review_due_30d&finding=missing_epic&repo=pirlruc%2Fdemo&gid=PY-TEST-002&sort=review_asc",
+    );
+    const synced = deviationsReducer(INITIAL_DEVIATIONS_STATE, { type: "sync", search: queryStr });
+    assert.equal(synced.repo, "pirlruc/demo");
+    assert.equal(synced.sort, "review_asc");
+    assert.equal(serializeDeviationsQuery(INITIAL_DEVIATIONS_STATE), "");
+    assert.equal(parseDeviationsQuery("?tab=review_expired&sort=review_desc").sort, "review_desc");
     assert.deepEqual(deviationQueryForState(INITIAL_DEVIATIONS_STATE, today), {
       finding: null,
+      review_after: null,
       review_before: null,
     });
   });

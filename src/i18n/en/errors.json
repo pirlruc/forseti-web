@@ -20,6 +20,7 @@
   "invalid_tag": "Tag must be a valid semantic version.",
   "upstream_error": "Failed to retrieve release assets from upstream.",
   "checksum_mismatch": "Downloaded release asset failed SHA-256 verification.",
+  "version_conflict": "This tag or commit was already imported with different content.",
   "token_not_configured": "Guardrails read token is not configured on this server.",
   "network_error": "Unable to reach the Forseti API.",
   "unknown": "An unexpected error occurred."

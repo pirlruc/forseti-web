@@ -2,16 +2,16 @@ import { useCallback, useEffect, useReducer, useState, type ReactNode } from "re
 import { useTranslation } from "react-i18next";
 
 import type { FacetsResponse, ForsetiApi, GuardrailListItem } from "../api/client.ts";
+import { AppLink } from "../components/AppLink.tsx";
 import { translateError } from "../i18n/index.ts";
 import {
   guardrailsReducer,
   parseGuardrailsQuery,
-  resolveNextCursor,
   serializeGuardrailsQuery,
   type DeprecatedFilter,
   type FacetKey,
 } from "../state/reducer.ts";
-import { errorCodeOf, mergeCursorPage, useAsyncData } from "../state/useAsyncData.ts";
+import { mergeCursorPage, useAsyncData, useCursorLoadMore } from "../state/useAsyncData.ts";
 
 function FacetList({
   title,
@@ -59,20 +59,22 @@ function GuardrailCard({
   return (
     <article className="card" data-testid={`guardrail-card-${item.gid}`}>
       <div>
-        <a
+        <AppLink
           href={href}
           className="gid"
           data-testid={`guardrail-link-${item.gid}`}
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate(href);
-          }}
+          onNavigate={onNavigate}
         >
           {item.gid}
-        </a>
+        </AppLink>
         <span className="badge">{item.pack_dir}</span>
         <span className="badge">{item.kind}</span>
         <span className="badge">{item.category}</span>
+        {item.languages.map((lang) => (
+          <span key={lang} className="badge">
+            {lang}
+          </span>
+        ))}
         {item.deprecated ? (
           <span className="badge badge-warn">{t("guardrails.deprecatedBadge")}</span>
         ) : null}
@@ -92,13 +94,17 @@ function toDeprecatedFilter(value: string): DeprecatedFilter {
 
 function GuardrailsResults({
   loading,
+  loadingMore,
   items,
+  total,
   nextCursor,
   onNavigate,
   onLoadMore,
 }: {
   readonly loading: boolean;
+  readonly loadingMore: boolean;
   readonly items: readonly GuardrailListItem[];
+  readonly total: number | null;
   readonly nextCursor: string | null;
   readonly onNavigate: (path: string) => void;
   readonly onLoadMore: (cursor: string) => void;
@@ -106,6 +112,11 @@ function GuardrailsResults({
   const { t } = useTranslation();
   return (
     <div data-testid="guardrails-results">
+      {total !== null ? (
+        <p className="muted" data-testid="guardrails-total">
+          {t("guardrails.totalCount", { shown: items.length, total })}
+        </p>
+      ) : null}
       {loading ? <p data-testid="guardrails-loading">{t("app.loading")}</p> : null}
       {!loading && items.length === 0 ? (
         <p className="card" data-testid="guardrails-empty">
@@ -119,11 +130,12 @@ function GuardrailsResults({
         <button
           type="button"
           data-testid="load-more"
+          disabled={loadingMore}
           onClick={() => {
             onLoadMore(nextCursor);
           }}
         >
-          {t("guardrails.loadMore")}
+          {loadingMore ? t("guardrails.loadingMore") : t("guardrails.loadMore")}
         </button>
       ) : null}
     </div>
@@ -133,6 +145,8 @@ function GuardrailsResults({
 function FacetSidebar({
   facets,
   selected,
+  facetsOpen,
+  onToggleOpen,
   onClear,
   onToggle,
 }: {
@@ -143,47 +157,60 @@ function FacetSidebar({
     readonly language: string | null;
     readonly category: string | null;
   };
+  readonly facetsOpen: boolean;
+  readonly onToggleOpen: () => void;
   readonly onClear: () => void;
   readonly onToggle: (key: FacetKey, value: string) => void;
 }): ReactNode {
   const { t } = useTranslation();
   return (
     <aside className="card" data-testid="facets-sidebar">
-      <button type="button" data-testid="clear-filters" onClick={onClear}>
-        {t("guardrails.facets.clear")}
+      <button
+        type="button"
+        className="facets-toggle"
+        aria-expanded={facetsOpen}
+        data-testid="facets-toggle"
+        onClick={onToggleOpen}
+      >
+        {t("guardrails.facets.toggle")}
       </button>
-      {facets !== null ? (
-        <>
-          <FacetList
-            title={t("guardrails.facets.kind")}
-            facetKey="kind"
-            buckets={facets.kinds}
-            selected={selected.kind}
-            onToggle={onToggle}
-          />
-          <FacetList
-            title={t("guardrails.facets.pack")}
-            facetKey="pack"
-            buckets={facets.packs}
-            selected={selected.pack}
-            onToggle={onToggle}
-          />
-          <FacetList
-            title={t("guardrails.facets.language")}
-            facetKey="language"
-            buckets={facets.languages}
-            selected={selected.language}
-            onToggle={onToggle}
-          />
-          <FacetList
-            title={t("guardrails.facets.category")}
-            facetKey="category"
-            buckets={facets.categories}
-            selected={selected.category}
-            onToggle={onToggle}
-          />
-        </>
-      ) : null}
+      <div className={facetsOpen ? "facets-panel" : "facets-panel collapsed"}>
+        <button type="button" data-testid="clear-filters" onClick={onClear}>
+          {t("guardrails.facets.clear")}
+        </button>
+        {facets !== null ? (
+          <>
+            <FacetList
+              title={t("guardrails.facets.kind")}
+              facetKey="kind"
+              buckets={facets.kinds}
+              selected={selected.kind}
+              onToggle={onToggle}
+            />
+            <FacetList
+              title={t("guardrails.facets.pack")}
+              facetKey="pack"
+              buckets={facets.packs}
+              selected={selected.pack}
+              onToggle={onToggle}
+            />
+            <FacetList
+              title={t("guardrails.facets.language")}
+              facetKey="language"
+              buckets={facets.languages}
+              selected={selected.language}
+              onToggle={onToggle}
+            />
+            <FacetList
+              title={t("guardrails.facets.category")}
+              facetKey="category"
+              buckets={facets.categories}
+              selected={selected.category}
+              onToggle={onToggle}
+            />
+          </>
+        ) : null}
+      </div>
     </aside>
   );
 }
@@ -231,6 +258,7 @@ function GuardrailsControls({
             onVersion(e.target.value === "" ? null : e.target.value);
           }}
         >
+          <option value="">{t("guardrails.facets.allOption")}</option>
           {versions.map((ver) => (
             <option key={ver.id} value={ver.tag}>
               {ver.tag}
@@ -257,6 +285,100 @@ function GuardrailsControls({
   );
 }
 
+function FilterChips({
+  chips,
+}: {
+  readonly chips: readonly { readonly id: string; readonly label: string; readonly onRemove: () => void }[];
+}): ReactNode {
+  const { t } = useTranslation();
+  if (chips.length === 0) {
+    return null;
+  }
+  return (
+    <div className="filter-chips" data-testid="filter-chips">
+      {chips.map((chip) => (
+        <button
+          key={chip.id}
+          type="button"
+          className="chip"
+          data-testid={`chip-${chip.id}`}
+          aria-label={t("guardrails.removeChip", { label: chip.label })}
+          onClick={chip.onRemove}
+        >
+          <span>{chip.label}</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function buildActiveChips(
+  filters: {
+    readonly pack: string | null;
+    readonly kind: string | null;
+    readonly language: string | null;
+    readonly category: string | null;
+  },
+  onRemoveFacet: (key: FacetKey, value: string) => void,
+): readonly { readonly id: string; readonly label: string; readonly onRemove: () => void }[] {
+  const keys: readonly FacetKey[] = ["pack", "kind", "language", "category"];
+  const chips: { readonly id: string; readonly label: string; readonly onRemove: () => void }[] = [];
+  for (const key of keys) {
+    const val = filters[key];
+    if (val !== null) {
+      chips.push({
+        id: `${key}-${val}`,
+        label: val,
+        onRemove: () => {
+          onRemoveFacet(key, val);
+        },
+      });
+    }
+  }
+  return chips;
+}
+
+function useGuardrailsUrlSync(
+  q: string,
+  pack: string | null,
+  kind: string | null,
+  language: string | null,
+  category: string | null,
+  version: string | null,
+  deprecated: DeprecatedFilter,
+  onSyncUrl: (search: string) => void,
+): void {
+  useEffect(() => {
+    onSyncUrl(
+      serializeGuardrailsQuery({
+        q,
+        pack,
+        kind,
+        language,
+        category,
+        version,
+        deprecated,
+        cursor: null,
+        seenCursors: [],
+      }),
+    );
+  }, [q, pack, kind, language, category, version, deprecated, onSyncUrl]);
+}
+
+function extractGuardrailsMeta(
+  data: { readonly page: { readonly items: readonly GuardrailListItem[]; readonly next_cursor: string | null; readonly total: number }; readonly facets: FacetsResponse } | null,
+  versions: readonly { readonly id: number; readonly tag: string }[] | null,
+) {
+  return {
+    initialItems: data?.page.items,
+    initialCursor: data?.page.next_cursor,
+    total: data?.page.total ?? null,
+    facets: data?.facets ?? null,
+    versions: versions ?? [],
+  };
+}
+
 /** Searchable, faceted, cursor-paginated `/guardrails` catalog browser. */
 export function GuardrailsPage({
   api,
@@ -274,10 +396,14 @@ export function GuardrailsPage({
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(guardrailsReducer, initialSearch, parseGuardrailsQuery);
   const [debouncedQ, setDebouncedQ] = useState(state.q);
-  const [extraItems, setExtraItems] = useState<readonly GuardrailListItem[]>([]);
-  const [extraCursor, setExtraCursor] = useState<string | null | undefined>(undefined);
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [facetsOpen, setFacetsOpen] = useState(false);
   const { pack, kind, language, category, version, deprecated } = state;
+
+  useEffect(() => {
+    const parsed = parseGuardrailsQuery(initialSearch);
+    dispatch({ type: "sync", search: initialSearch });
+    setDebouncedQ(parsed.q);
+  }, [initialSearch]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -288,70 +414,43 @@ export function GuardrailsPage({
     };
   }, [state.q, debounceMs]);
 
-  useEffect(() => {
-    onSyncUrl(
-      serializeGuardrailsQuery({
-        q: debouncedQ,
-        pack,
-        kind,
-        language,
-        category,
-        version,
-        deprecated,
-        cursor: null,
-        seenCursors: [],
-      }),
-    );
-  }, [debouncedQ, pack, kind, language, category, version, deprecated, onSyncUrl]);
+  useGuardrailsUrlSync(debouncedQ, pack, kind, language, category, version, deprecated, onSyncUrl);
 
   const loadVersions = useCallback(() => api.listVersions(), [api]);
   const versionsRes = useAsyncData(loadVersions);
   const loadPage = useCallback(async () => {
     const [page, facets] = await Promise.all([
       api.searchGuardrails({ q: debouncedQ, pack, kind, language, category, version, deprecated, cursor: null }),
-      api.getFacets({ version, q: debouncedQ }),
+      api.getFacets({ version, q: debouncedQ, pack, kind, language, category, deprecated }),
     ]);
     return { page, facets };
   }, [api, debouncedQ, pack, kind, language, category, version, deprecated]);
   const pageRes = useAsyncData(loadPage);
-
-  useEffect(() => {
-    setExtraItems([]);
-    setExtraCursor(undefined);
-    setLoadMoreError(null);
-  }, [loadPage]);
-
-  async function handleLoadMore(cursor: string): Promise<void> {
-    try {
-      const page = await api.searchGuardrails({
-        q: debouncedQ,
-        pack,
-        kind,
-        language,
-        category,
-        version,
-        deprecated,
-        cursor,
-      });
-      setExtraItems((prev) => [...prev, ...page.items]);
-      const paged = resolveNextCursor(cursor, state.seenCursors, page.next_cursor);
+  const pager = useCursorLoadMore(
+    loadPage,
+    state.seenCursors,
+    (cursor) =>
+      api.searchGuardrails({ q: debouncedQ, pack, kind, language, category, version, deprecated, cursor }),
+    (cursor) => {
       dispatch({ type: "advanceCursor", nextCursor: cursor });
-      setExtraCursor(paged.cursor);
-    } catch (err) {
-      setLoadMoreError(errorCodeOf(err));
-    }
-  }
-
-  const merged = mergeCursorPage(
-    pageRes.data?.page.items,
-    pageRes.data?.page.next_cursor,
-    extraItems,
-    extraCursor,
-    pageRes.errorCode,
-    loadMoreError,
+    },
   );
-  const versions = versionsRes.data ?? [];
-  const facets = pageRes.data?.facets ?? null;
+
+  const meta = extractGuardrailsMeta(pageRes.data, versionsRes.data);
+  const merged = mergeCursorPage(
+    meta.initialItems,
+    meta.initialCursor,
+    pager.extraItems,
+    pager.extraCursor,
+    pageRes.errorCode,
+    pager.loadMoreError,
+  );
+  const activeChips = buildActiveChips(
+    { pack, kind, language, category },
+    (facetKey, value) => {
+      dispatch({ type: "toggleFacet", key: facetKey, value });
+    },
+  );
 
   return (
     <section>
@@ -360,7 +459,7 @@ export function GuardrailsPage({
         q={state.q}
         version={version}
         deprecated={deprecated}
-        versions={versions}
+        versions={meta.versions}
         onQuery={(value) => {
           dispatch({ type: "setQuery", value });
         }}
@@ -371,6 +470,7 @@ export function GuardrailsPage({
           dispatch({ type: "setDeprecated", value });
         }}
       />
+      <FilterChips chips={activeChips} />
       {merged.errorCode !== null ? (
         <div className="alert-error" role="alert" data-testid="guardrails-error">
           {translateError(merged.errorCode)}
@@ -378,8 +478,12 @@ export function GuardrailsPage({
       ) : null}
       <div className="grid-sidebar">
         <FacetSidebar
-          facets={facets}
+          facets={meta.facets}
           selected={{ kind, pack, language, category }}
+          facetsOpen={facetsOpen}
+          onToggleOpen={() => {
+            setFacetsOpen((open) => !open);
+          }}
           onClear={() => {
             dispatch({ type: "clearFilters" });
           }}
@@ -389,10 +493,14 @@ export function GuardrailsPage({
         />
         <GuardrailsResults
           loading={pageRes.loading}
+          loadingMore={pager.loadingMore}
           items={merged.items}
+          total={meta.total}
           nextCursor={merged.nextCursor}
           onNavigate={onNavigate}
-          onLoadMore={(cursor) => void handleLoadMore(cursor)}
+          onLoadMore={(cursor) => {
+            void pager.loadMore(cursor);
+          }}
         />
       </div>
     </section>

@@ -97,6 +97,13 @@ async function postReport(tag, sha, deviations) {
   process.stdout.write(`seeded ${tag}: HTTP ${String(res.status)} ${await res.text()}\n`);
 }
 
+function relativeIsoDate(daysOffset) {
+  return new Date(Date.now() + daysOffset * 86_400_000).toISOString().slice(0, 10);
+}
+
+const dueSoonReview = relativeIsoDate(5);
+const futureReview = relativeIsoDate(180);
+
 const auth = await loginAdmin();
 await uploadSyntheticIndex(auth);
 await postReport("v0.1.0", "a".repeat(40), [
@@ -109,7 +116,7 @@ await postReport("v0.1.0", "a".repeat(40), [
     owner: "pirlruc",
     epic: "DEMO-001",
     approved_by: "Engineering Lead",
-    review: "2026-12-20",
+    review: dueSoonReview,
   },
 ]);
 await postReport("v0.2.0", "b".repeat(40), [
@@ -122,7 +129,7 @@ await postReport("v0.2.0", "b".repeat(40), [
     owner: "pirlruc",
     epic: "DEMO-001",
     approved_by: "Engineering Lead",
-    review: "2026-12-20",
+    review: dueSoonReview,
   },
   {
     id: "DOC-TEST-001",
@@ -133,6 +140,6 @@ await postReport("v0.2.0", "b".repeat(40), [
     owner: "pirlruc",
     epic: "DEMO-002",
     approved_by: "Engineering Lead",
-    review: "2027-06-01",
+    review: futureReview,
   },
 ]);

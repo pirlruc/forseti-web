@@ -123,3 +123,34 @@ milestones:
               - CI-034
               - SC-SIGN-001
               - SC-PROV-001
+      - id: FRW-WEB-002
+        status: done
+        title: Wave 2 UI/UX overhaul, 13 bug fixes, api.lock v0.2.4 pin, and nodedevops 1.4.0 adoption (v0.2.0)
+        decision: >-
+          In the context of maturing the Forseti SPA after v0.1.0, facing UX gaps
+          (missing dark mode, focus rings, ARIA landmarks, mobile table/facet
+          responsiveness, report inspection, repo search/sort, deviation filters,
+          and modifier-click/stale-data bugs) and redundant CI build jobs, we
+          decided to ship an incremental UX and correctness pass pinned to
+          forseti-api v0.2.4 and nodedevops 1.4.0 while keeping zero runtime
+          dependencies added and staying under the 120 KiB JS / 25 KiB CSS gzipped
+          budgets, accepting a minor bump to v0.2.0.
+        overview:
+          problem: >-
+            Wave 1 left several UI/UX gaps, browser-navigation/stale-state bugs,
+            and an unpinned v0.1.2 api.lock reference.
+          goal: >-
+            Deliver dark mode, accessibility landmarks, responsive tables/facets,
+            report inspection modal, before-to-after diffs, deviation repo/gid/sort
+            filters, modifier-click and stale-data fixes, and Playwright E2E against
+            forseti-api v0.2.4.
+        acceptance_criteria:
+          - All 13 audited bugs and UX enhancements are implemented under ESLint complexity <= 8 and bundle budgets
+          - Line and branch coverage remain >= 95% with Playwright E2E green against forseti-api v0.2.4
+        guardrail_refs:
+          - NODE-RUN-001
+          - NODE-CPLX-001
+          - NODE-TEST-002
+          - NODE-TEST-004
+          - APP-I18N-001
+          - APP-I18N-002

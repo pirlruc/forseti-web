@@ -3,6 +3,9 @@ import { act } from "react";
 import { describe, it } from "node:test";
 
 import { App } from "../App.tsx";
+import { AppLink } from "../components/AppLink.tsx";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import { translateFinding } from "../i18n/index.ts";
 import {
   ApiError,
   type DeviationsPage as DeviationsData,
@@ -264,6 +267,7 @@ const DEVIATIONS_PAGE: DeviationsData = {
     },
   ],
   next_cursor: "dev-c2",
+  total: 1,
 };
 
 const IMPORT_RESULT: ImportVersionResponse = {
@@ -287,15 +291,32 @@ function makeApi(overrides: Partial<ForsetiApi> = {}): ForsetiApi {
         version_tag: "0.0.0-synthetic",
         items: p.cursor === "c2" ? [DEPRECATED_ITEM] : [RULE_ITEM],
         next_cursor: p.cursor === "c2" ? null : "c2",
+        total: 2,
       }),
     getFacets: () => Promise.resolve(FACETS),
     getGuardrail: () => Promise.resolve(DETAIL_DATA),
     listRepos: () => Promise.resolve([DEMO_REPO]),
     getRepo: () => Promise.resolve(REPO_DETAIL),
+    getReportDetail: (id) =>
+      Promise.resolve({
+        id,
+        repo_full_name: "pirlruc/demo",
+        tag: "v0.2.0",
+        ref: "refs/tags/v0.2.0",
+        status: "accepted",
+        guardrails_commit: "1".repeat(40),
+        guardrails_version_tag: "0.0.0-synthetic",
+        run_id: "1",
+        run_attempt: "1",
+        sha: "0".repeat(40),
+        workflow_ref: "refs/heads/main",
+        received_at: "2026-12-08T00:00:00Z",
+        deviations: [],
+      }),
     diffReports: () => Promise.resolve(DIFF_DATA),
     listDeviations: (p) =>
       Promise.resolve(
-        p.cursor === "dev-c2" ? { items: [], next_cursor: null } : DEVIATIONS_PAGE,
+        p.cursor === "dev-c2" ? { items: [], next_cursor: null, total: 1 } : DEVIATIONS_PAGE,
       ),
     fetchVersion: () => Promise.resolve(IMPORT_RESULT),
     uploadVersion: () => Promise.resolve(IMPORT_RESULT),
@@ -308,6 +329,20 @@ const EMPTY_SEARCH = "";
 const RULE_GID = "PY-TEST-002";
 const MISSING_GID = "MISSING";
 const OWNER_NAME = "pirlruc";
+const ALPHA_REPO: RepoSummary = {
+  ...DEMO_REPO,
+  id: 2,
+  full_name: "pirlruc/alpha",
+  deviation_count: 5,
+  findings_count: 2,
+  last_report_at: "2026-12-10T00:00:00Z",
+};
+const FIRST_REPORT = REPO_DETAIL.reports[0];
+const FIRST_DEVIATION = DEVIATIONS_PAGE.items[0];
+const DUE_SEARCH = "?tab=review_due_30d";
+const FACET_SEARCH = "?pack=python&kind=rule&language=python&category=testing";
+const NOT_FOUND_CODE = "not_found";
+const REPOS_TEXT = "Repos";
 const DEMO_NAME = "demo";
 const MISSING_NAME = "missing";
 const TEST_TODAY = new Date("2026-12-08T00:00:00Z");
@@ -405,6 +440,7 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
               version_tag: "0.0.0-synthetic",
               items: [RULE_ITEM],
               next_cursor: "c2",
+              total: 1,
             }),
     });
     const loadErrView = await renderElement(
@@ -421,7 +457,8 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
     await loadErrView.unmount();
 
     const emptyApi = makeApi({
-      searchGuardrails: () => Promise.resolve({ version_tag: null, items: [], next_cursor: null }),
+      searchGuardrails: () =>
+        Promise.resolve({ version_tag: null, items: [], next_cursor: null, total: 0 }),
       listVersions: () => Promise.reject(new ApiError(500, "unknown")),
     });
     const emptyView = await renderElement(
@@ -572,7 +609,9 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
 
     const emptyDev = await renderElement(
       <DeviationsPage
-        api={makeApi({ listDeviations: () => Promise.resolve({ items: [], next_cursor: null }) })}
+        api={makeApi({
+          listDeviations: () => Promise.resolve({ items: [], next_cursor: null, total: 0 }),
+        })}
         onNavigate={noop}
       />,
     );
@@ -670,6 +709,214 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
     window.history.replaceState(null, "", "/guardrails");
     const defaultPathApp = await renderElement(<App api={makeApi()} debounceMs={0} />);
     assert.ok(byTestId(defaultPathApp.container, "guardrails-heading"));
+    await clickElement(byTestId(defaultPathApp.container, "theme-toggle"));
+    assert.equal(document.documentElement.dataset.theme, "dark");
+    await clickElement(byTestId(defaultPathApp.container, "theme-toggle"));
+    assert.equal(document.documentElement.dataset.theme, "light");
     await defaultPathApp.unmount();
+    window.localStorage.setItem("forseti-theme", "dark");
+    const darkThemeApp = await renderElement(<App api={makeApi()} debounceMs={0} />);
+    assert.equal(document.documentElement.dataset.theme, "dark");
+    await darkThemeApp.unmount();
+    window.localStorage.removeItem("forseti-theme");
+  });
+
+  void it("covers Wave 2 UX: AppLink modifier click, ErrorBoundary, Repos search/sort, RepoDetail modal/diff, Deviations filters, Import dismiss", async () => {
+    const noop = () => undefined;
+    const navigated: string[] = [];
+    const linkView = await renderElement(
+      <AppLink
+        href="/repos"
+        data-testid="mod-link"
+        onNavigate={(p) => {
+          navigated.push(p);
+        }}
+      >
+        {REPOS_TEXT}
+      </AppLink>,
+    );
+    await act(async () => {
+      anchorByTestId(linkView.container, "mod-link").dispatchEvent(
+        new window.MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }),
+      );
+      await Promise.resolve();
+    });
+    assert.equal(navigated.length, 0);
+    await linkView.unmount();
+
+    function Boom(): never {
+      throw new Error("boom");
+    }
+    const origErr = console.error;
+    console.error = () => undefined;
+    try {
+      const ebView = await renderElement(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      );
+      assert.ok(byTestId(ebView.container, "error-boundary"));
+      const reloadBtn = byTestId(ebView.container, "error-boundary").querySelector("button");
+      assert.ok(reloadBtn !== null);
+      await clickElement(reloadBtn);
+      await ebView.unmount();
+    } finally {
+      console.error = origErr;
+    }
+
+    const reposListApi = makeApi({
+      listRepos: () => Promise.resolve([DEMO_REPO, ALPHA_REPO]),
+    });
+    const reposView = await renderElement(<ReposPage api={reposListApi} onNavigate={noop} />);
+    await setInputValue(selectByTestId(reposView.container, "repos-sort"), "deviations");
+    await setInputValue(selectByTestId(reposView.container, "repos-sort"), "findings");
+    await setInputValue(selectByTestId(reposView.container, "repos-sort"), "recent");
+    await setInputValue(selectByTestId(reposView.container, "repos-sort"), "name");
+    await setInputValue(inputByTestId(reposView.container, "repos-search"), "alpha");
+    assert.ok(byTestId(reposView.container, "repo-row-pirlruc/alpha"));
+    await setInputValue(inputByTestId(reposView.container, "repos-search"), "nonexistent");
+    assert.ok(byTestId(reposView.container, "repos-empty-filtered"));
+    await reposView.unmount();
+
+    assert.ok(FIRST_REPORT !== undefined && FIRST_DEVIATION !== undefined);
+    const singleReportDetail: RepoDetailResponse = {
+      repo: DEMO_REPO,
+      reports: [FIRST_REPORT],
+    };
+    const singleReportApi = makeApi({
+      getRepo: () => Promise.resolve(singleReportDetail),
+      getReportDetail: () =>
+        Promise.resolve({
+          id: 2,
+          repo_full_name: "pirlruc/demo",
+          tag: "v0.2.0",
+          ref: "refs/tags/v0.2.0",
+          status: "accepted",
+          guardrails_commit: "1".repeat(40),
+          guardrails_version_tag: "0.0.0-synthetic",
+          run_id: "1",
+          run_attempt: "1",
+          sha: "0".repeat(40),
+          workflow_ref: "refs/heads/main",
+          received_at: "2026-12-08T00:00:00Z",
+          deviations: [FIRST_DEVIATION],
+        }),
+    });
+    const singleRepoView = await renderElement(
+      <RepoDetailPage api={singleReportApi} owner={OWNER_NAME} name="demo" onNavigate={noop} />,
+    );
+    assert.ok(byTestId(singleRepoView.container, "diff-single-report"));
+    await clickElement(byTestId(singleRepoView.container, "inspect-report-v0.2.0"));
+    assert.ok(byTestId(singleRepoView.container, "report-detail-modal"));
+    await clickElement(byTestId(singleRepoView.container, "close-report-detail"));
+    await singleRepoView.unmount();
+
+    const changedDiff: ReportDiffResponse = {
+      ...DIFF_DATA,
+      changed: [
+        {
+          gid: "PY-TEST-002",
+          key: "branch_coverage",
+          changed_fields: ["repo_value", "details"],
+          before: FIRST_DEVIATION,
+          after: { ...FIRST_DEVIATION, repo_value: "92", details: "ok" },
+        },
+      ],
+    };
+    const diffFailApi = makeApi({
+      diffReports: () => Promise.resolve(changedDiff),
+      getReportDetail: () => Promise.reject(new ApiError(404, NOT_FOUND_CODE)),
+    });
+    const diffView = await renderElement(
+      <RepoDetailPage api={diffFailApi} owner={OWNER_NAME} name="demo" onNavigate={noop} />,
+    );
+    assert.ok(byTestId(diffView.container, "diff-changed"));
+    await clickElement(byTestId(diffView.container, "inspect-report-v0.2.0"));
+    assert.ok(byTestId(diffView.container, "report-detail-modal"));
+    await diffView.unmount();
+
+    const syncedUrls: string[] = [];
+    const devFilterView = await renderElement(
+      <DeviationsPage
+        api={makeApi()}
+        initialSearch={DUE_SEARCH}
+        debounceMs={0}
+        onNavigate={noop}
+        onSyncUrl={(s) => {
+          syncedUrls.push(s);
+        }}
+      />,
+    );
+    await setInputValue(inputByTestId(devFilterView.container, "deviations-repo-input"), "pirlruc/demo");
+    await setInputValue(inputByTestId(devFilterView.container, "deviations-gid-input"), "PY-TEST-002");
+    await setInputValue(selectByTestId(devFilterView.container, "deviations-sort-select"), "review_desc");
+    assert.ok(syncedUrls.some((u) => u.includes("sort=review_desc")));
+    await devFilterView.unmount();
+
+    const idemImport = await renderElement(
+      <AdminImportPage
+        api={makeApi({
+          fetchVersion: () => Promise.resolve({ ...IMPORT_RESULT, created: false }),
+        })}
+      />,
+    );
+    await setInputValue(inputByTestId(idemImport.container, "fetch-tag-input"), "0.0.1-synthetic");
+    await clickElement(byTestId(idemImport.container, "fetch-tag-submit"));
+    assert.ok(byTestId(idemImport.container, "import-result"));
+    await clickElement(byTestId(idemImport.container, "import-result-dismiss"));
+    await idemImport.unmount();
+
+    const gpView = await renderElement(
+      <GuardrailsPage
+        api={makeApi()}
+        initialSearch={FACET_SEARCH}
+        debounceMs={0}
+        onNavigate={noop}
+        onSyncUrl={noop}
+      />,
+    );
+    await clickElement(byTestId(gpView.container, "facets-toggle"));
+    await clickElement(byTestId(gpView.container, "chip-pack-python"));
+    await clickElement(byTestId(gpView.container, "chip-kind-rule"));
+    await gpView.unmount();
+    assert.equal(translateFinding("custom_finding"), "custom_finding");
+
+    let resolveSecondPage: ((v: GuardrailSearchPage) => void) | undefined;
+    const slowMoreApi = makeApi({
+      searchGuardrails: (p) =>
+        p.cursor === "c2"
+          ? new Promise((resolve) => {
+              resolveSecondPage = resolve;
+            })
+          : Promise.resolve({
+              version_tag: "0.0.0-synthetic",
+              items: [RULE_ITEM],
+              next_cursor: "c2",
+              total: 2,
+            }),
+    });
+    const slowMoreView = await renderElement(
+      <GuardrailsPage
+        api={slowMoreApi}
+        initialSearch={EMPTY_SEARCH}
+        debounceMs={0}
+        onNavigate={noop}
+        onSyncUrl={noop}
+      />,
+    );
+    const loadMoreBtn = byTestId(slowMoreView.container, "load-more");
+    await act(async () => {
+      loadMoreBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+      loadMoreBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+    resolveSecondPage?.({
+      version_tag: "0.0.0-synthetic",
+      items: [DEPRECATED_ITEM],
+      next_cursor: null,
+      total: 2,
+    });
+    await flushUi();
+    await slowMoreView.unmount();
   });
 });
