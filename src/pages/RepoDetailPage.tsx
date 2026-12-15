@@ -1,11 +1,39 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ForsetiApi, ReportDiffResponse } from "../api/client.ts";
+import type { ForsetiApi, ReportDetailResponse, ReportDiffResponse } from "../api/client.ts";
+import { AppLink } from "../components/AppLink.tsx";
 import { translateError } from "../i18n/index.ts";
-import { useAsyncData } from "../state/useAsyncData.ts";
+import { errorCodeOf, useAsyncData } from "../state/useAsyncData.ts";
 
-function DiffSection({ diff }: { readonly diff: ReportDiffResponse }): ReactNode {
+function formatScalar(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "—";
+  }
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return JSON.stringify(value);
+}
+
+function formatDiffChanges(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  fields: readonly string[],
+  formatPair: (b: string, a: string) => string,
+): string {
+  return fields
+    .map((field) => formatPair(formatScalar(before[field]), formatScalar(after[field])).replace(/^/, `${field}: `))
+    .join(" · ");
+}
+
+function DiffSection({
+  diff,
+  onNavigate,
+}: {
+  readonly diff: ReportDiffResponse;
+  readonly onNavigate: (path: string) => void;
+}): ReactNode {
   const { t } = useTranslation();
   const isEmpty =
     diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0;
@@ -22,8 +50,14 @@ function DiffSection({ diff }: { readonly diff: ReportDiffResponse }): ReactNode
         <div data-testid="diff-added">
           <h3>{t("repos.diffAdded")}</h3>
           {diff.added.map((item) => (
-            <div key={item.id}>
-              <span className="badge badge-ok">{item.gid}</span>
+            <div key={item.id} className="meta-row">
+              <AppLink
+                href={`/guardrails/${encodeURIComponent(item.gid)}`}
+                className="badge badge-warn"
+                onNavigate={onNavigate}
+              >
+                {item.gid}
+              </AppLink>
               <span>{item.why}</span>
             </div>
           ))}
@@ -33,8 +67,14 @@ function DiffSection({ diff }: { readonly diff: ReportDiffResponse }): ReactNode
         <div data-testid="diff-removed">
           <h3>{t("repos.diffRemoved")}</h3>
           {diff.removed.map((item) => (
-            <div key={item.id}>
-              <span className="badge badge-danger">{item.gid}</span>
+            <div key={item.id} className="meta-row">
+              <AppLink
+                href={`/guardrails/${encodeURIComponent(item.gid)}`}
+                className="badge badge-ok"
+                onNavigate={onNavigate}
+              >
+                {item.gid}
+              </AppLink>
               <span>{item.why}</span>
             </div>
           ))}
@@ -44,9 +84,19 @@ function DiffSection({ diff }: { readonly diff: ReportDiffResponse }): ReactNode
         <div data-testid="diff-changed">
           <h3>{t("repos.diffChanged")}</h3>
           {diff.changed.map((change) => (
-            <div key={`${change.gid}:${change.key ?? ""}`}>
-              <span className="badge badge-warn">{change.gid}</span>
-              <span>{change.changed_fields.join(", ")}</span>
+            <div key={`${change.gid}:${change.key ?? ""}`} className="meta-row">
+              <AppLink
+                href={`/guardrails/${encodeURIComponent(change.gid)}`}
+                className="badge badge-warn"
+                onNavigate={onNavigate}
+              >
+                {change.gid}
+              </AppLink>
+              <span>
+                {formatDiffChanges(change.before, change.after, change.changed_fields, (b, a) =>
+                  t("repos.diffValueChange", { before: b, after: a }),
+                )}
+              </span>
             </div>
           ))}
         </div>
@@ -55,12 +105,92 @@ function DiffSection({ diff }: { readonly diff: ReportDiffResponse }): ReactNode
   );
 }
 
+function ReportDetailModal({
+  detail,
+  loading,
+  errorCode,
+  onClose,
+  onNavigate,
+}: {
+  readonly detail: ReportDetailResponse | null;
+  readonly loading: boolean;
+  readonly errorCode: string | null;
+  readonly onClose: () => void;
+  readonly onNavigate: (path: string) => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" data-testid="report-detail-modal">
+      <div className="modal-panel">
+        <div className="meta-row" style={{ justifyContent: "space-between" }}>
+          <h2>{detail !== null ? t("repos.reportDetailTitle", { tag: detail.tag }) : t("app.loading")}</h2>
+          <button type="button" data-testid="close-report-detail" onClick={onClose}>
+            {t("repos.closeDetail")}
+          </button>
+        </div>
+        {loading ? <p>{t("app.loading")}</p> : null}
+        {errorCode !== null ? (
+          <div className="alert-error" role="alert">
+            {translateError(errorCode)}
+          </div>
+        ) : null}
+        {detail !== null ? (
+          <>
+            <p className="muted">
+              {t("repos.receivedAt")}: {detail.received_at} ·{" "}
+              {t("repos.deviations")}: {detail.deviations.length}
+            </p>
+            {detail.deviations.length === 0 ? (
+              <p className="muted">{t("repos.reportNoDeviations")}</p>
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("detail.columns.guardrail")}</th>
+                      <th>{t("detail.columns.key")}</th>
+                      <th>{t("detail.columns.value")}</th>
+                      <th>{t("detail.columns.epic")}</th>
+                      <th>{t("detail.columns.review")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.deviations.map((dev) => (
+                      <tr key={dev.id}>
+                        <td>
+                          <AppLink
+                            href={`/guardrails/${encodeURIComponent(dev.gid)}`}
+                            className="gid"
+                            onNavigate={onNavigate}
+                          >
+                            {dev.gid}
+                          </AppLink>
+                        </td>
+                        <td>{dev.key ?? ""}</td>
+                        <td>{dev.repo_value ?? dev.why}</td>
+                        <td>{dev.epic}</td>
+                        <td>{dev.review}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function RepoDiffCard({
   api,
   reports,
+  onNavigate,
 }: {
   readonly api: ForsetiApi;
   readonly reports: readonly { readonly id: number; readonly tag: string }[];
+  readonly onNavigate: (path: string) => void;
 }): ReactNode {
   const { t } = useTranslation();
   const latest = reports[0];
@@ -120,7 +250,7 @@ function RepoDiffCard({
           {translateError(errorCode)}
         </div>
       ) : null}
-      {diff !== null ? <DiffSection diff={diff} /> : null}
+      {diff !== null ? <DiffSection diff={diff} onNavigate={onNavigate} /> : null}
     </div>
   );
 }
@@ -140,6 +270,24 @@ export function RepoDetailPage({
   const { t } = useTranslation();
   const load = useCallback(() => api.getRepo(owner, name), [api, owner, name]);
   const { data: detail, errorCode } = useAsyncData(load);
+  const [selectedReport, setSelectedReport] = useState<ReportDetailResponse | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  async function inspectReport(reportId: number): Promise<void> {
+    setModalOpen(true);
+    setSelectedReport(null);
+    setReportError(null);
+    setReportLoading(true);
+    try {
+      setSelectedReport(await api.getReportDetail(reportId));
+    } catch (err) {
+      setReportError(errorCodeOf(err));
+    } finally {
+      setReportLoading(false);
+    }
+  }
 
   if (errorCode !== null) {
     return (
@@ -155,19 +303,12 @@ export function RepoDetailPage({
   return (
     <section>
       <p>
-        <a
-          href="/repos"
-          data-testid="repo-detail-back"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("/repos");
-          }}
-        >
+        <AppLink href="/repos" data-testid="repo-detail-back" onNavigate={onNavigate}>
           {t("repos.back")}
-        </a>
+        </AppLink>
       </p>
       <h1 data-testid="repo-detail-heading">{detail.repo.full_name}</h1>
-      <div className="card">
+      <div className="card table-scroll">
         <h2>{t("repos.reportsTitle")}</h2>
         <table className="data-table" data-testid="repo-reports-table">
           <thead>
@@ -178,6 +319,7 @@ export function RepoDetailPage({
               <th>{t("repos.deviations")}</th>
               <th>{t("repos.findings")}</th>
               <th>{t("repos.receivedAt")}</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -185,7 +327,10 @@ export function RepoDetailPage({
               <tr key={report.id} data-testid={`report-row-${report.tag}`}>
                 <td>{report.tag}</td>
                 <td>{report.status}</td>
-                <td>{report.guardrails_commit !== null ? report.guardrails_commit.slice(0, 7) : ""}</td>
+                <td>
+                  {report.guardrails_version_tag ??
+                    (report.guardrails_commit !== null ? report.guardrails_commit.slice(0, 7) : "")}
+                </td>
                 <td>{report.deviation_count}</td>
                 <td>
                   <span
@@ -197,12 +342,40 @@ export function RepoDetailPage({
                   </span>
                 </td>
                 <td>{report.received_at}</td>
+                <td>
+                  <button
+                    type="button"
+                    data-testid={`inspect-report-${report.tag}`}
+                    onClick={() => {
+                      void inspectReport(report.id);
+                    }}
+                  >
+                    {t("repos.viewReport")}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {detail.reports.length > 0 ? <RepoDiffCard api={api} reports={detail.reports} /> : null}
+      {detail.reports.length >= 2 ? (
+        <RepoDiffCard api={api} reports={detail.reports} onNavigate={onNavigate} />
+      ) : detail.reports.length === 1 ? (
+        <p className="card muted" data-testid="diff-single-report">
+          {t("repos.diffSingleReport")}
+        </p>
+      ) : null}
+      {modalOpen ? (
+        <ReportDetailModal
+          detail={selectedReport}
+          loading={reportLoading}
+          errorCode={reportError}
+          onClose={() => {
+            setModalOpen(false);
+          }}
+          onNavigate={onNavigate}
+        />
+      ) : null}
     </section>
   );
 }

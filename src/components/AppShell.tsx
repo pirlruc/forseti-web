@@ -1,11 +1,23 @@
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { MouseEvent, ReactNode } from "react";
 
 import type { UserView } from "../api/client.ts";
 import type { AppRoute } from "../state/reducer.ts";
+import { AppLink } from "./AppLink.tsx";
 
 function navClass(active: boolean): string {
   return active ? "nav-link active" : "nav-link";
+}
+
+function readInitialTheme(): "light" | "dark" {
+  const saved = window.localStorage.getItem("forseti-theme");
+  if (saved === "dark" || saved === "light") {
+    return saved;
+  }
+  return typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 /** Shared top navigation bar and page container for authenticated Forseti views. */
@@ -23,60 +35,76 @@ export function AppShell({
   readonly children: ReactNode;
 }): ReactNode {
   const { t } = useTranslation();
+  const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
 
-  function linkClick(path: string) {
-    return (event: MouseEvent<HTMLAnchorElement>) => {
-      event.preventDefault();
-      onNavigate(path);
-    };
-  }
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("forseti-theme", theme);
+  }, [theme]);
+
+  const guardrailsActive = route.page === "guardrails" || route.page === "guardrailDetail";
+  const reposActive = route.page === "repos" || route.page === "repoDetail";
+  const deviationsActive = route.page === "deviations";
+  const adminActive = route.page === "adminImport";
 
   return (
     <div>
+      <a href="#main-content" className="skip-link">
+        {t("app.skipToContent")}
+      </a>
       <header className="topbar">
-        <a
-          href="/guardrails"
-          className="brand"
-          data-testid="brand-link"
-          onClick={linkClick("/guardrails")}
-        >
+        <AppLink href="/guardrails" className="brand" data-testid="brand-link" onNavigate={onNavigate}>
           {t("app.brand")}
-        </a>
-        <nav className="nav-links" data-testid="main-nav">
-          <a
+        </AppLink>
+        <nav className="nav-links" aria-label={t("app.navLabel")} data-testid="main-nav">
+          <AppLink
             href="/guardrails"
-            className={navClass(route.page === "guardrails" || route.page === "guardrailDetail")}
+            className={navClass(guardrailsActive)}
             data-testid="nav-guardrails"
-            onClick={linkClick("/guardrails")}
+            {...(guardrailsActive ? { ariaCurrent: "page" as const } : {})}
+            onNavigate={onNavigate}
           >
             {t("app.nav.guardrails")}
-          </a>
-          <a
+          </AppLink>
+          <AppLink
             href="/repos"
-            className={navClass(route.page === "repos" || route.page === "repoDetail")}
+            className={navClass(reposActive)}
             data-testid="nav-repos"
-            onClick={linkClick("/repos")}
+            {...(reposActive ? { ariaCurrent: "page" as const } : {})}
+            onNavigate={onNavigate}
           >
             {t("app.nav.repos")}
-          </a>
-          <a
+          </AppLink>
+          <AppLink
             href="/deviations"
-            className={navClass(route.page === "deviations")}
+            className={navClass(deviationsActive)}
             data-testid="nav-deviations"
-            onClick={linkClick("/deviations")}
+            {...(deviationsActive ? { ariaCurrent: "page" as const } : {})}
+            onNavigate={onNavigate}
           >
             {t("app.nav.deviations")}
-          </a>
-          <a
+          </AppLink>
+          <AppLink
             href="/admin/import"
-            className={navClass(route.page === "adminImport")}
+            className={navClass(adminActive)}
             data-testid="nav-admin-import"
-            onClick={linkClick("/admin/import")}
+            {...(adminActive ? { ariaCurrent: "page" as const } : {})}
+            onNavigate={onNavigate}
           >
             {t("app.nav.adminImport")}
-          </a>
+          </AppLink>
         </nav>
         <div className="nav-links">
+          <button
+            type="button"
+            data-testid="theme-toggle"
+            aria-pressed={theme === "dark"}
+            onClick={() => {
+              setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+            }}
+          >
+            {theme === "dark" ? t("app.themeLight") : t("app.themeDark")}
+          </button>
           <span className="muted" data-testid="current-user">
             {user.display_name}
           </span>
@@ -85,7 +113,9 @@ export function AppShell({
           </button>
         </div>
       </header>
-      <main className="container">{children}</main>
+      <main id="main-content" className="container">
+        {children}
+      </main>
     </div>
   );
 }

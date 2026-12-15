@@ -257,8 +257,7 @@ export interface paths {
          *
          *     Args:
          *         request: Authenticated HTTP request.
-         *         version: Optional version tag.
-         *         q: Optional search query string.
+         *         params: Active search and facet filter parameters.
          *
          *     Returns:
          *         FacetsResponse JSON response.
@@ -651,6 +650,11 @@ export interface components {
             items: components["schemas"]["CurrentDeviationItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /**
          * FacetBucket
@@ -794,6 +798,11 @@ export interface components {
             items: components["schemas"]["GuardrailListItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
             /** Version Tag */
             version_tag: string | null;
         };
@@ -940,6 +949,8 @@ export interface components {
             deviations: components["schemas"]["DeviationSummary"][];
             /** Guardrails Commit */
             guardrails_commit: string | null;
+            /** Guardrails Version Tag */
+            guardrails_version_tag?: string | null;
             /** Id */
             id: number;
             /** Received At */
@@ -992,6 +1003,8 @@ export interface components {
             findings_count: number;
             /** Guardrails Commit */
             guardrails_commit: string | null;
+            /** Guardrails Version Tag */
+            guardrails_version_tag?: string | null;
             /** Id */
             id: number;
             /** Received At */
@@ -1254,6 +1267,9 @@ export interface operations {
                 repo?: string | null;
                 finding?: string | null;
                 review_before?: string | null;
+                review_after?: string | null;
+                sort?: "id_asc" | "review_asc" | "review_desc";
+                after_id?: number | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -1345,8 +1361,13 @@ export interface operations {
     get_facets_api_v1_guardrails_facets_get: {
         parameters: {
             query?: {
-                version?: string | null;
                 q?: string | null;
+                pack?: string | null;
+                kind?: string | null;
+                language?: string | null;
+                category?: string | null;
+                version?: string | null;
+                deprecated?: boolean | null;
             };
             header?: never;
             path?: never;

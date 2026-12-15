@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, UserView } from "./api/client.ts";
 import { AppShell } from "./components/AppShell.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { ensureI18n } from "./i18n/index.ts";
 import { AdminImportPage } from "./pages/AdminImportPage.tsx";
 import { DeviationsPage } from "./pages/DeviationsPage.tsx";
@@ -30,7 +31,8 @@ function renderAuthedPage(
   search: string,
   debounceMs: number | undefined,
   onNavigate: (path: string) => void,
-  onSyncUrl: (nextSearch: string) => void,
+  onSyncGuardrails: (nextSearch: string) => void,
+  onSyncDeviations: (nextSearch: string) => void,
 ): ReactNode {
   if (route.page === "guardrailDetail") {
     return (
@@ -56,7 +58,15 @@ function renderAuthedPage(
     );
   }
   if (route.page === "deviations") {
-    return <DeviationsPage api={api} onNavigate={onNavigate} />;
+    return (
+      <DeviationsPage
+        api={api}
+        initialSearch={search}
+        {...(debounceMs !== undefined ? { debounceMs } : {})}
+        onNavigate={onNavigate}
+        onSyncUrl={onSyncDeviations}
+      />
+    );
   }
   if (route.page === "adminImport") {
     return <AdminImportPage api={api} />;
@@ -67,7 +77,7 @@ function renderAuthedPage(
       initialSearch={search}
       {...(debounceMs !== undefined ? { debounceMs } : {})}
       onNavigate={onNavigate}
-      onSyncUrl={onSyncUrl}
+      onSyncUrl={onSyncGuardrails}
     />
   );
 }
@@ -95,6 +105,11 @@ export function App({
 
   const syncGuardrailsSearch = useCallback((nextSearch: string) => {
     const nextUrl = `/guardrails${nextSearch}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, []);
+
+  const syncDeviationsSearch = useCallback((nextSearch: string) => {
+    const nextUrl = `/deviations${nextSearch}`;
     window.history.replaceState(null, "", nextUrl);
   }, []);
 
@@ -151,7 +166,17 @@ export function App({
       onNavigate={navigate}
       onLogout={() => void handleLogout()}
     >
-      {renderAuthedPage(route, api, parts.search, debounceMs, navigate, syncGuardrailsSearch)}
+      <ErrorBoundary>
+        {renderAuthedPage(
+          route,
+          api,
+          parts.search,
+          debounceMs,
+          navigate,
+          syncGuardrailsSearch,
+          syncDeviationsSearch,
+        )}
+      </ErrorBoundary>
     </AppShell>
   );
 }

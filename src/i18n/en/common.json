@@ -3,6 +3,13 @@
     "brand": "Forseti",
     "loading": "Loading…",
     "logout": "Sign out",
+    "skipToContent": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "themeDark": "Dark theme",
+    "themeLight": "Light theme",
+    "errorTitle": "Something went wrong",
+    "errorBody": "An unexpected rendering error occurred. Reload the page to recover.",
+    "errorReload": "Reload page",
     "nav": {
       "guardrails": "Guardrails",
       "repos": "Repositories",
@@ -32,11 +39,16 @@
       "pack": "Pack",
       "language": "Language",
       "category": "Category",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "toggle": "Filters",
+      "allOption": "All"
     },
+    "totalCount": "{{shown}} of {{total}} guardrails",
+    "loadingMore": "Loading more…",
     "empty": "No guardrails match the active filters.",
     "loadMore": "Load more",
-    "deprecatedBadge": "Deprecated"
+    "deprecatedBadge": "Deprecated",
+    "removeChip": "Remove {{label}} filter"
   },
   "detail": {
     "back": "Back to guardrails",
@@ -49,43 +61,78 @@
     "history": "Version history",
     "columns": {
       "key": "Key",
+      "guardrail": "Guardrail",
       "defaultValue": "Default",
       "repo": "Repository",
       "tag": "Tag",
       "value": "Value",
       "epic": "Epic",
       "review": "Review",
-      "findings": "Findings"
+      "findings": "Findings",
+      "why": "Rationale",
+      "owner": "Owner"
     }
   },
   "repos": {
     "title": "Repositories",
+    "searchLabel": "Filter repositories",
+    "searchPlaceholder": "Filter by owner/name or tag…",
+    "sortLabel": "Sort repositories",
+    "sortName": "Name (A–Z)",
+    "sortDeviations": "Most deviations",
+    "sortFindings": "Most findings",
+    "sortRecent": "Most recent report",
     "empty": "No repositories have reported yet.",
+    "emptyFiltered": "No repositories match the current filter.",
     "back": "Back to repositories",
     "latestTag": "Latest tag",
     "deviations": "Deviations",
     "findings": "Findings",
+    "lastReported": "Last reported",
     "reportsTitle": "Tag reports",
     "diffTitle": "Compare tag reports",
+    "diffSingleReport": "Submit at least two tag reports to compare deviations.",
     "baselineLabel": "Baseline report",
     "targetLabel": "Target report",
-    "diffAdded": "Added",
-    "diffRemoved": "Removed",
+    "diffAdded": "New deviation",
+    "diffRemoved": "Resolved",
     "diffChanged": "Changed",
     "diffEmpty": "No deviation differences between these reports.",
     "status": "Status",
     "receivedAt": "Received",
-    "guardrailsVersion": "Guardrails"
+    "guardrailsVersion": "Guardrails",
+    "viewReport": "Inspect",
+    "reportDetailTitle": "Report {{tag}}",
+    "closeDetail": "Close",
+    "reportNoDeviations": "No deviations recorded in this report.",
+    "diffValueChange": "{{before}} → {{after}}"
   },
   "deviations": {
     "title": "Current deviations",
     "findingLabel": "Finding filter",
     "findingAll": "All findings",
+    "repoLabel": "Repository",
+    "repoPlaceholder": "Filter by owner/name…",
+    "gidLabel": "Guardrail ID",
+    "gidPlaceholder": "Filter by GID…",
+    "sortLabel": "Sort",
+    "sortDefault": "Default",
+    "sortReviewAsc": "Review date (earliest)",
+    "sortReviewDesc": "Review date (latest)",
     "tabAll": "All",
     "tabExpired": "Review expired",
     "tabDue30d": "Due in 30 days",
+    "totalCount": "{{shown}} of {{total}} deviations",
+    "loadingMore": "Loading more…",
     "empty": "No deviations match the active filters.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "findingNames": {
+      "review_expired": "Review expired",
+      "review_due_30d": "Review due ≤ 30d",
+      "unknown_id": "Unknown guardrail ID",
+      "missing_epic": "Missing epic",
+      "missing_owner": "Missing owner"
+    }
   },
   "import": {
     "title": "Import guardrails version",
@@ -98,6 +145,11 @@
     "uploadSubmit": "Upload and import",
     "versionsHeading": "Imported versions",
     "latestBadge": "Latest",
-    "resultSummary": "Imported {{tag}} ({{count}} guardrails, {{resolved}} pending reports resolved)."
+    "importedAt": "Imported",
+    "commitSha": "Commit",
+    "indexSha": "Index SHA-256",
+    "resetResult": "Dismiss",
+    "resultCreated": "Imported {{tag}} ({{count}} guardrails, {{resolved}} pending reports resolved).",
+    "resultIdempotent": "{{tag}} already imported ({{count}} guardrails, {{resolved}} pending reports resolved)."
   }
 }

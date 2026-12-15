@@ -118,6 +118,7 @@ void describe("createForsetiApi", () => {
     await api.listRepos();
     const repoDetail = await api.getRepo("pirlruc", "demo");
     assert.equal(repoDetail.repo.full_name, "pirlruc/demo");
+    await api.getReportDetail(2);
     await api.diffReports(2, 1);
     await api.listDeviations({ finding: "review_expired", review_before: "2026-12-08" });
     await api.fetchVersion("0.0.0-synthetic");

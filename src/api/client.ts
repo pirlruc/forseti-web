@@ -20,6 +20,8 @@ export type GuardrailDetailResponse = components["schemas"]["GuardrailDetailResp
 export type RepoSummary = components["schemas"]["RepoSummary"];
 /** Repository report list row. */
 type ReportListItem = components["schemas"]["ReportListItem"];
+/** Full report detail payload including deviations. */
+export type ReportDetailResponse = components["schemas"]["ReportDetail"];
 /** Combined repository detail and tag report timeline. */
 export interface RepoDetailResponse {
   readonly repo: RepoSummary;
@@ -98,12 +100,25 @@ interface GuardrailQueryParams {
   readonly limit?: number;
 }
 
+/** Query parameters for `/api/v1/guardrails/facets`. */
+interface FacetQueryParams {
+  readonly version?: string | null;
+  readonly q?: string;
+  readonly pack?: string | null;
+  readonly kind?: string | null;
+  readonly language?: string | null;
+  readonly category?: string | null;
+  readonly deprecated?: "all" | "active" | "deprecated";
+}
+
 /** Query parameters for `/api/v1/deviations`. */
 interface DeviationQueryParams {
   readonly gid?: string | null;
   readonly repo?: string | null;
   readonly finding?: string | null;
+  readonly review_after?: string | null;
   readonly review_before?: string | null;
+  readonly sort?: string | null;
   readonly cursor?: string | null;
 }
 
@@ -114,13 +129,11 @@ export interface ForsetiApi {
   logout(): Promise<void>;
   listVersions(): Promise<readonly GuardrailVersionItem[]>;
   searchGuardrails(params: GuardrailQueryParams): Promise<GuardrailSearchPage>;
-  getFacets(params: {
-    readonly version?: string | null;
-    readonly q?: string;
-  }): Promise<FacetsResponse>;
+  getFacets(params: FacetQueryParams): Promise<FacetsResponse>;
   getGuardrail(gid: string, version: string | null): Promise<GuardrailDetailResponse>;
   listRepos(): Promise<readonly RepoSummary[]>;
   getRepo(owner: string, name: string): Promise<RepoDetailResponse>;
+  getReportDetail(reportId: number): Promise<ReportDetailResponse>;
   diffReports(reportId: number, against: number): Promise<ReportDiffResponse>;
   listDeviations(params: DeviationQueryParams): Promise<DeviationsPage>;
   fetchVersion(tag: string): Promise<ImportVersionResponse>;
@@ -221,7 +234,17 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
     getFacets: async (p) =>
       unwrap(
         await client.GET("/api/v1/guardrails/facets", {
-          params: { query: cleanQuery({ version: p.version, q: p.q }) },
+          params: {
+            query: cleanQuery({
+              version: p.version,
+              q: p.q,
+              pack: p.pack,
+              kind: p.kind,
+              language: p.language,
+              category: p.category,
+              deprecated: deprecatedBool(p.deprecated),
+            }),
+          },
         }),
       ),
     getGuardrail: async (gid, version) =>
@@ -238,6 +261,12 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
       ]);
       return { repo: unwrap(repoRes), reports: unwrap(reportsRes) };
     },
+    getReportDetail: async (reportId) =>
+      unwrap(
+        await client.GET("/api/v1/reports/{report_id}", {
+          params: { path: { report_id: reportId } },
+        }),
+      ),
     diffReports: async (reportId, against) =>
       unwrap(
         await client.GET("/api/v1/reports/{report_id}/diff", {
@@ -252,7 +281,9 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
               gid: p.gid,
               repo: p.repo,
               finding: p.finding,
+              review_after: p.review_after,
               review_before: p.review_before,
+              sort: p.sort,
               cursor: p.cursor,
             }),
           },

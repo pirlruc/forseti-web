@@ -3,7 +3,7 @@
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
 **Last updated:** 2026-12-15
-**Last agent focus:** Pinned `api.lock` to `pirlruc/forseti-api` `v0.1.2` (`ghcr.io/pirlruc/forseti@sha256:1c45f61c513993c887658ba824f28d79e9a09682d63a07113ba4c4bb754c04a4`) after `forseti-web` `v0.1.0` shipped.
+**Last agent focus:** Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` pinned to `pirlruc/forseti-api` `v0.2.4` (`ghcr.io/pirlruc/forseti@sha256:aab85b2f3022d5ebcb75b6d8ce77efd917b22919ee3ab4ee17850d3499d376d0`), ready for `v0.2.0`.
 
 ---
 
@@ -17,9 +17,9 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 
 - `docs/guardrails`: annotated tag `1.21.0` (`8dc0fe022d8a87232ed30ecd394295bd99d2864b`)
 - `.github/scaffold`: annotated tag `1.20.0` (`34a6801ce1fb5a65c2ee8b1ed45fb0bdb61a89a8`)
-- `nodedevops`: `1.3.0` (`0840bcd1d98663653883c778e6bdde5de34df1d4`)
+- `nodedevops`: `1.4.0` (`7b21c748677de117970eaf8dfdc06b0c2c7fcc48`)
 - `commondevops`: `v6.19.0` (`1a22d46de18ac1d0d427c708d455329da387fada`)
-- `containerdevops`: `6.15.0` (`d68ecd9aee85456463a8295e48d410ea66001779`)
+- `containerdevops`: `6.16.1` (`dd23f7c382691b2481641cd45c38bb0ef5ad3211`)
 - `@playwright/test` & `mcr.microsoft.com/playwright`: `v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5`
 
 ## Delivery status
@@ -27,7 +27,8 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 | Item | Status |
 |------|--------|
 | Initial scaffold seed (`main`, `--archetype service`) | done |
-| `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released; `api.lock` pinned to `forseti-api` `v0.1.2`) |
+| `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released) |
+| `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.4` | done (`v0.2.0`) |
 
 ## Verification
 

@@ -38,3 +38,20 @@ export function translateError(code: string): string {
   }
   return instance.t("errors:unknown");
 }
+
+const FINDING_KEYS: Record<string, string> = {
+  review_expired: "deviations.findingNames.review_expired",
+  review_due_30d: "deviations.findingNames.review_due_30d",
+  unknown_id: "deviations.findingNames.unknown_id",
+  missing_epic: "deviations.findingNames.missing_epic",
+  missing_owner: "deviations.findingNames.missing_owner",
+};
+
+/** Resolve a localized label for a deviation finding code. */
+export function translateFinding(code: string): string {
+  const key = FINDING_KEYS[code];
+  if (key === undefined) {
+    return code;
+  }
+  return ensureI18n().t(key);
+}

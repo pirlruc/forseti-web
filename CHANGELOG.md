@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- Dark theme (`prefers-color-scheme: dark` + `theme-toggle`), `:focus-visible` focus rings, `.skip-link`, ARIA landmarks, `ErrorBoundary`, and responsive `.table-scroll` + collapsible mobile facets.
+- `GuardrailsPage`: total count, active filter chips, language badges, `<option value="">` version selector, `popstate` URL sync, and `loadingMore` double-click guard.
+- `GuardrailDetailPage`: metadata badges, split `value`/`why` columns, and clickable version history links.
+- `ReposPage` & `RepoDetailPage`: repository search/sort, `last_report_at` timestamps, report detail modal (`GET /api/v1/reports/:id`), `before → after` diffs, and single-report diff guard.
+- `DeviationsPage`: `"Guardrail"` column header, full columns (`key`, `org_default`, `repo_value`, `why`, `owner`), `repo`/`gid`/`sort` filters with URL sync, `review_after` on the 30-day due tab, and localized finding badges.
+- `AdminImportPage`: imported timestamp and SHA columns, created-vs-idempotent result banner, and dismiss button.
+
+### Fixed
+
+- `AppLink`: preserve native browser behavior for modifier/middle clicks (`Ctrl`/`Cmd`/`Shift`/`Alt`).
+- `useAsyncData`: clear stale `data` on loader change or error.
+- Pin `api.lock` to `forseti-api` `v0.2.4` and update `nodedevops` (`1.4.0`), `containerdevops` (`6.16.1`), and `setup-node` (`v7.2.0`).
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

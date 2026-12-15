@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Local CI parity runner for forseti-web (CI-008).
+# ci-jobs: node-quality e2e container-iac docs pins secrets-sast supply-chain suppressions scaffold-verify codeql dependency-review required
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,23 +26,40 @@ python3 scripts/validate-yaml.py \
 	.github/dependabot.yml \
 	.github/workflows/ci.yml \
 	.github/workflows/release.yml \
-	.github/workflows/stryker.yml
+	.github/workflows/stryker.yml \
+	.github/workflows/scorecard.yml
 python3 scripts/check_suppressions.py --base main
 bash scripts/check-submodule-pins.sh
 
-# Node 24 parity (lint, typecheck, 95/95 coverage, build + bundle budget, npm audit).
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
-	-v "${ROOT}:/work" -w /work "${NODE_IMAGE}" sh -eu -c '
-		npm run lint
-		npm run typecheck
-		npm run test:coverage
-		npm run build
-		npm audit --audit-level=high
-	'
+# Node 24 parity: prefer host node >= 24, otherwise run in pinned node:24-slim.
+run_node_checks() {
+	npm run lint
+	npm run typecheck
+	npm run test:coverage
+	npm run build
+	npm audit --audit-level=high
+}
+
+if command -v node >/dev/null 2>&1 && [ "$(node -p 'Number(process.versions.node.split(".")[0])')" -ge 24 ]; then
+	run_node_checks
+else
+	docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+		-v "${ROOT}:/work" -w /work "${NODE_IMAGE}" sh -eu -c '
+			npm run lint
+			npm run typecheck
+			npm run test:coverage
+			npm run build
+			npm audit --audit-level=high
+		'
+fi
 
 bash scripts/check-ci-docker.sh
 
-# Playwright E2E against compose.e2e.yaml (requires forseti:local or FORSETI_API_IMAGE).
+# Playwright E2E against compose.e2e.yaml (uses FORSETI_API_IMAGE or api.lock image).
+if [ -z "${FORSETI_API_IMAGE:-}" ] && [ -f api.lock ]; then
+	FORSETI_API_IMAGE="$(python3 -c 'import json; print(json.load(open("api.lock"))["image"])')"
+	export FORSETI_API_IMAGE
+fi
 cleanup() {
 	docker compose -f compose.e2e.yaml --project-name forseti-e2e down -v >/dev/null 2>&1 || true
 }

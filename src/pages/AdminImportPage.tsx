@@ -57,12 +57,23 @@ export function AdminImportPage({ api }: { readonly api: ForsetiApi }): ReactNod
         </div>
       ) : null}
       {result !== null ? (
-        <div className="alert-ok" data-testid="import-result">
-          {t("import.resultSummary", {
-            tag: result.tag,
-            count: result.guardrail_count,
-            resolved: result.resolved_reports,
-          })}
+        <div className="alert-ok meta-row" style={{ justifyContent: "space-between" }} data-testid="import-result">
+          <span>
+            {t(result.created ? "import.resultCreated" : "import.resultIdempotent", {
+              tag: result.tag,
+              count: result.guardrail_count,
+              resolved: result.resolved_reports,
+            })}
+          </span>
+          <button
+            type="button"
+            data-testid="import-result-dismiss"
+            onClick={() => {
+              setResult(null);
+            }}
+          >
+            {t("import.resetResult")}
+          </button>
         </div>
       ) : null}
       <div className="card">
@@ -112,16 +123,33 @@ export function AdminImportPage({ api }: { readonly api: ForsetiApi }): ReactNod
           </button>
         </form>
       </div>
-      <div className="card" data-testid="imported-versions">
+      <div className="card table-scroll" data-testid="imported-versions">
         <h2>{t("import.versionsHeading")}</h2>
-        {(versionsRes.data ?? []).map((ver) => (
-          <div key={ver.id} data-testid={`version-row-${ver.tag}`}>
-            <span className="gid">{ver.tag}</span>
-            {ver.is_latest ? (
-              <span className="badge badge-ok">{t("import.latestBadge")}</span>
-            ) : null}
-          </div>
-        ))}
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t("detail.columns.tag")}</th>
+              <th>{t("import.commitSha")}</th>
+              <th>{t("import.indexSha")}</th>
+              <th>{t("import.importedAt")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(versionsRes.data ?? []).map((ver) => (
+              <tr key={ver.id} data-testid={`version-row-${ver.tag}`}>
+                <td>
+                  <span className="gid">{ver.tag}</span>{" "}
+                  {ver.is_latest ? (
+                    <span className="badge badge-ok">{t("import.latestBadge")}</span>
+                  ) : null}
+                </td>
+                <td>{ver.commit_sha.slice(0, 7)}</td>
+                <td>{ver.index_sha256.slice(0, 12)}</td>
+                <td>{ver.imported_at}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );
