@@ -5,7 +5,6 @@
 
 milestones:
   - name: Phase 1 — Foundation
-    description: Initial Forseti React/Vite/TypeScript SPA, generated OpenAPI client, property tests, and Playwright E2E
     epics:
       - id: FRW-WEB-001
         status: done
@@ -124,6 +123,3 @@ milestones:
               - CI-034
               - SC-SIGN-001
               - SC-PROV-001
-  - name: Continuous improvement
-    description: Ongoing maintenance and process improvements
-    epics: []
