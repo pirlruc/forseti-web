@@ -177,12 +177,7 @@ export interface paths {
          *
          *     Args:
          *         request: Incoming authenticated session request.
-         *         gid: Optional exact guardrail ID filter.
-         *         repo: Optional exact repository full_name filter.
-         *         finding: Optional finding token filter.
-         *         review_before: Optional inclusive review date cutoff.
-         *         cursor: Optional opaque pagination cursor.
-         *         limit: Maximum items per page (1..200).
+         *         params: Query filter and pagination parameters.
          *
          *     Returns:
          *         Cursor-paginated DeviationsPage JSON response.
@@ -235,15 +230,7 @@ export interface paths {
          *
          *     Args:
          *         request: Authenticated HTTP request.
-         *         q: Optional search query string.
-         *         pack: Optional pack directory filter.
-         *         kind: Optional pack kind (`language` or `domain`).
-         *         language: Optional language tag filter.
-         *         category: Optional category token filter.
-         *         version: Optional version tag (defaults to latest).
-         *         deprecated: Optional deprecated boolean filter.
-         *         cursor: Optional opaque continuation cursor.
-         *         limit: Maximum items per page (1..200).
+         *         params: Query filter and pagination parameters.
          *
          *     Returns:
          *         GuardrailSearchPage JSON response.
@@ -573,7 +560,7 @@ export interface components {
         };
         /**
          * CurrentDeviationItem
-         * @description One row from the current_deviations dashboard view.
+         * @description Single row returned by GET /api/v1/deviations.
          */
         CurrentDeviationItem: {
             /** Approved By */
