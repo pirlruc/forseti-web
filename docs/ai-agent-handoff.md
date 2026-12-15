@@ -2,8 +2,8 @@
 
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
-**Last updated:** 2026-12-08
-**Last agent focus:** Implemented `FRW-WEB-001` (`forseti-web` `v0.1.0`: React 19 / Vite 8 / TypeScript 6 SPA, `openapi-fetch` client, `fast-check` properties, 95/95 coverage, Playwright E2E, and signed release workflow) on `feature-web-v0-1-0`.
+**Last updated:** 2026-12-15
+**Last agent focus:** Pinned `api.lock` to `pirlruc/forseti-api` `v0.1.2` (`ghcr.io/pirlruc/forseti@sha256:1c45f61c513993c887658ba824f28d79e9a09682d63a07113ba4c4bb754c04a4`) after `forseti-web` `v0.1.0` shipped.
 
 ---
 
@@ -27,7 +27,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 | Item | Status |
 |------|--------|
 | Initial scaffold seed (`main`, `--archetype service`) | done |
-| `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | in-progress (local parity on `feature-web-v0-1-0`; awaiting P8.1 PR/release `v0.1.0` and P8.3 `api.lock` pin) |
+| `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released; `api.lock` pinned to `forseti-api` `v0.1.2`) |
 
 ## Verification
 
@@ -43,7 +43,6 @@ bash scripts/check-ci-local.sh
 
 ## Suggested next work
 
-- Complete P7 local end-to-end integration against real `guardrails` `1.21.0` index in scratch dir.
-- Release `forseti-web` `v0.1.0` (P8.1), then after `forseti-api` `v0.1.0` ships (P8.2), open the P8.3 follow-up PR pinning `api.lock`.
+- All Wave 1 deliverables (`FRW-WEB-001`) are complete and verified.
 
-*Last updated: 2026-12-08 — implemented `FRW-WEB-001` on `feature-web-v0-1-0`.*
+*Last updated: 2026-12-15 — pinned `api.lock` to `forseti-api` `v0.1.2`.*
