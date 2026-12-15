@@ -1,8 +1,18 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
+const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const SEGMENT_RE = /^[A-Za-z0-9_.-]+$/;
+
 const lock = JSON.parse(readFileSync("api.lock", "utf8"));
+if (!REPO_RE.test(lock.repo) || !SEGMENT_RE.test(lock.tag) || !SEGMENT_RE.test(lock.spec_asset)) {
+  process.stderr.write("api.lock contains invalid repo, tag, or spec_asset\n");
+  process.exit(1);
+}
+
 const localSpecPath = process.env.FORSETI_API_SPEC ?? "";
 
 async function loadSpecBytes() {
@@ -26,14 +36,22 @@ if (actual !== lock.spec_sha256) {
 }
 
 mkdirSync("src/generated", { recursive: true });
-const specSource = localSpecPath !== "" ? localSpecPath : "/tmp/forseti-openapi.json";
-if (localSpecPath === "") {
-  writeFileSync(specSource, bytes);
+let tempDir = "";
+try {
+  let specSource = localSpecPath;
+  if (specSource === "") {
+    tempDir = mkdtempSync(join(tmpdir(), "forseti-openapi-"));
+    specSource = join(tempDir, "openapi.json");
+    writeFileSync(specSource, bytes);
+  }
+  const run = spawnSync(
+    "npx",
+    ["openapi-typescript", specSource, "-o", "src/generated/schema.ts"],
+    { stdio: "inherit" },
+  );
+  process.exitCode = run.status ?? 1;
+} finally {
+  if (tempDir !== "") {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
 }
-
-const run = spawnSync(
-  "npx",
-  ["openapi-typescript", specSource, "-o", "src/generated/schema.ts"],
-  { stdio: "inherit" },
-);
-process.exit(run.status ?? 1);

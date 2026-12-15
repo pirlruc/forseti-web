@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.1.0] - 2026-12-08
 
 ### Added
+
 - React 19 + Vite 8 + TypeScript 6 strict SPA implementing `/login`, `/guardrails`, `/guardrails/:gid`, `/repos`, `/repos/:owner/:name`, `/deviations`, and `/admin/import`.
 - SHA-256-verified OpenAPI TypeScript code generation (`api.lock`, `scripts/generate-api.mjs`) and CSRF-aware `openapi-fetch` client (`src/api/client.ts`).
 - Pure URL-synced filter/pagination reducer with `APP-PAGE-001` non-advancing cursor guard and `fast-check` property tests (`NODE-TEST-006`).
