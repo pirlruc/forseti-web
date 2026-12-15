@@ -1,10 +1,14 @@
 node_modules/
 dist/
-coverage/
+/coverage/
 playwright-report/
 test-results/
+.stryker-tmp/
+.devops/
+.nodedevops/
 .eslintcache
 *.tsbuildinfo
+__pycache__/
 .env
 .env.*
 !.env.example

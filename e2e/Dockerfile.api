@@ -1,0 +1,3 @@
+# Ephemeral E2E wrapper image for local and CI Playwright runs (unpublished).
+ARG BASE_IMAGE=forseti:local
+FROM ${BASE_IMAGE}

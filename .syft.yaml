@@ -1,0 +1,9 @@
+exclude:
+  - "./.devops/**"
+  - "./.nodedevops/**"
+  - "./node_modules/**"
+  - "./dist/**"
+  - "./coverage/**"
+  - "./playwright-report/**"
+  - "./test-results/**"
+  - "./.stryker-tmp/**"
