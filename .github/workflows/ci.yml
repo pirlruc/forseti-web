@@ -101,6 +101,8 @@ jobs:
       - name: Start E2E Compose stack and seed synthetic data
         env:
           FORSETI_API_IMAGE: ${{ steps.api_image.outputs.image }}
+          E2E_DB_PASS: forseti-e2e-db-password
+          E2E_SESSION_SECRET: e2e-ephemeral-session-secret-32-bytes-minimum
         run: |
           set -euo pipefail
           docker compose -f compose.e2e.yaml --project-name forseti-e2e up -d --build --wait

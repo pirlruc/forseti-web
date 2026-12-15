@@ -47,6 +47,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+export E2E_DB_PASS="forseti-e2e-db-password"
+export E2E_SESSION_SECRET="e2e-ephemeral-session-secret-32-bytes-minimum"
 docker compose -f compose.e2e.yaml --project-name forseti-e2e up -d --build --wait
 docker compose -f compose.e2e.yaml --project-name forseti-e2e exec -T api \
 	forseti create-admin --username admin --display-name "E2E Admin" --password forseti-e2e-password-123
