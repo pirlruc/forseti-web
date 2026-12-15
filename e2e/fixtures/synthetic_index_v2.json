@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "guardrails_version": "0.0.1-synthetic",
+  "commit": "2222222222222222222222222222222222222222",
+  "packs": [
+    {
+      "dir": "python",
+      "prefix": "PY",
+      "kind": "language",
+      "title": "Synthetic Python Pack",
+      "languages": ["python"]
+    }
+  ],
+  "categories": [
+    { "token": "TEST", "label": "Testing" }
+  ],
+  "guardrails": [
+    {
+      "id": "PY-TEST-002",
+      "pack": "python",
+      "kind": "language",
+      "prefix": "PY",
+      "category": "TEST",
+      "section": "Synthetic Coverage",
+      "text": "Synthetic coverage rule updated for version 0.0.1-synthetic.",
+      "rationale": "Synthetic fixture rationale v2.",
+      "languages": ["python"],
+      "thresholds": [
+        { "key": "branch_coverage", "default": 95 }
+      ],
+      "source": { "path": "python/guardrails.md", "line": 12 },
+      "deprecated": false
+    }
+  ]
+}

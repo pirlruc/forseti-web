@@ -1,8 +1,129 @@
 # Authored backlog for pirlruc/forseti-web.
 #
-# Schema: https://github.com/pirlruc/github-scaffold/blob/main/docs/issues-schema.md
+# Schema: https://github.com/pirlruc/github-scaffold/blob/1.20.0/docs/issues-schema.md
 # Methodology: https://github.com/pirlruc/methodologies/tree/1.17.0/github-issue-adr
 
 milestones:
+  - name: Phase 1 — Foundation
+    description: Initial Forseti React/Vite/TypeScript SPA, generated OpenAPI client, property tests, and Playwright E2E
+    epics:
+      - id: FRW-WEB-001
+        status: done
+        title: Build Forseti SPA, generated OpenAPI client, property-tested state model, and Playwright E2E (v0.1.0)
+        decision: >-
+          In the context of delivering an internal guardrails browser and
+          deviation dashboard served by forseti-api, facing the need for strict
+          OpenAPI contract alignment, XSS-safe rendering, deterministic state
+          transitions, and independent frontend CI releases, we decided to build
+          a Vite 8 + React 19 + TypeScript 6 SPA using openapi-fetch generated
+          from a SHA-256-locked OpenAPI spec (api.lock), i18next localization,
+          fast-check property tests over a pure filter/pagination reducer, and
+          containerized Playwright E2E against compose.e2e.yaml, to achieve
+          end-to-end type safety and reproducible tarball releases
+          (forseti-web-dist.tar.gz), accepting a one-time bootstrap api.lock
+          reference until forseti-api v0.1.0 releases.
+        overview:
+          problem: >-
+            Engineers need a fast, searchable browser for versioned guardrails,
+            repository deviation timelines, tag report diffs, and admin catalog
+            imports backed by forseti-api.
+          goal: >-
+            Deliver all Forseti SPA routes (/login, /guardrails, /guardrails/:gid,
+            /repos, /repos/:owner/:name, /deviations, /admin/import), >= 95% line
+            and branch test coverage, bundle size budget enforcement, Playwright
+            E2E tests, and signed release packaging.
+        acceptance_criteria:
+          - TypeScript 6 strict mode, ESLint (complexity <= 8, react/no-danger, i18next/no-literal-string), knip, and check-i18n pass with zero suppressions
+          - Pure state reducer and APP-PAGE-001 cursor non-advancement guard are verified with fast-check property tests
+          - Unit and component test suites pass >= 95% line/statement and >= 95% branch coverage on Node 24
+          - Production Vite build meets JS (<= 120 KiB gzip) and CSS (<= 25 KiB gzip) bundle budgets
+          - Playwright E2E suite runs in digest-pinned mcr.microsoft.com/playwright against compose.e2e.yaml using data-testid selectors and synthetic fixtures only
+          - Release workflow produces deterministic forseti-web-dist.tar.gz with SHA-256, cosign bundle, and SLSA build provenance attestation
+        guardrail_refs:
+          - NODE-RUN-001
+          - NODE-RUN-002
+          - NODE-CPLX-001
+          - NODE-TEST-002
+          - NODE-TEST-004
+          - NODE-TEST-005
+          - NODE-TEST-006
+          - NODE-SEC-003
+          - NODE-SEC-004
+          - NODE-QUAL-003
+          - NODE-DOC-001
+          - APP-HTTP-004
+          - APP-PAGE-001
+          - APP-I18N-001
+          - APP-I18N-002
+          - DOCKER-COMPOSE-001
+          - CI-008
+          - CI-034
+          - SC-SIGN-001
+          - SC-PROV-001
+        tasks:
+          - id: FRW-WEB-001-T1
+            status: done
+            title: Configure Node 24 toolchain, OpenAPI client generation, i18next audit, and pure state reducer
+            instructions:
+              files:
+                - package.json
+                - api.lock
+                - scripts/generate-api.mjs
+                - scripts/check-i18n.mjs
+                - scripts/coverage-summary.mjs
+                - scripts/check-bundle-budget.mjs
+                - src/state/
+                - src/api/
+                - src/i18n/
+            verification:
+              - npm run lint && npm run typecheck && npm run test:coverage
+            guardrail_refs:
+              - NODE-RUN-001
+              - NODE-RUN-002
+              - NODE-TEST-002
+              - NODE-TEST-006
+              - APP-PAGE-001
+              - APP-I18N-001
+          - id: FRW-WEB-001-T2
+            status: done
+            title: Implement all Forseti SPA routes, responsive styles, and component tests with data-testid selectors
+            instructions:
+              files:
+                - src/App.tsx
+                - src/components/
+                - src/pages/
+                - src/styles.css
+            verification:
+              - npm run test:coverage && npm run build
+            guardrail_refs:
+              - NODE-CPLX-001
+              - NODE-SEC-004
+              - NODE-DOC-001
+              - APP-I18N-002
+          - id: FRW-WEB-001-T3
+            status: done
+            title: Add Playwright E2E stack, weekly StrykerJS workflow, signed release pipeline, and local CI parity
+            instructions:
+              files:
+                - compose.e2e.yaml
+                - playwright.config.ts
+                - e2e/
+                - stryker.config.json
+                - .github/workflows/ci.yml
+                - .github/workflows/release.yml
+                - .github/workflows/stryker.yml
+                - scripts/check-ci-local.sh
+                - scripts/check-ci-docker.sh
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - NODE-TEST-004
+              - NODE-TEST-005
+              - DOCKER-COMPOSE-001
+              - CI-008
+              - CI-034
+              - SC-SIGN-001
+              - SC-PROV-001
   - name: Continuous improvement
+    description: Ongoing maintenance and process improvements
     epics: []

@@ -1,0 +1,39 @@
+# Weekly StrykerJS mutation testing (NODE-TEST-005, mutation_score_min: 70).
+# Scheduled job only; never blocks pull requests.
+name: stryker
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+# CI-002
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# CI-025
+permissions: {}
+
+jobs:
+  mutation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30 # CI-003
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Run StrykerJS mutation suite
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run test:mutation

@@ -1,21 +1,30 @@
 # forseti-web
 
-Web user interface for Forseti, a guardrails catalogue browser and deviation tracker.
+Frontend Single Page Application for **Forseti** — the internal engineering guardrails catalog browser and tag-time deviation dashboard served by [`pirlruc/forseti-api`](https://github.com/pirlruc/forseti-api).
 
-## Architecture
+## Features
 
-- Single-page application built with React 19, Vite 8, and TypeScript 6 (strict mode).
-- Typed HTTP client generated from the `forseti-api` OpenAPI 3.1 contract (`openapi-fetch`).
-- Released as a signed static bundle (`forseti-web-dist.tar.gz`) consumed by `forseti-api` at container build time.
+- **Guardrails catalog (`/guardrails`, `/guardrails/:gid`):** Debounced full-text search, live facet sidebar (`kind`, `pack`, `language`, `category`), version and deprecated filters synced with URL query parameters, cursor pagination (`APP-PAGE-001`), numeric thresholds, upstream GitHub source links, deviating repository links, and cross-version text history.
+- **Repositories & tag diffs (`/repos`, `/repos/:owner/:name`):** Per-repository tag report timeline, findings count badges, and interactive diff comparison between any two tag reports (`added`, `removed`, `changed`).
+- **Deviations dashboard (`/deviations`):** Filterable active deviations table with **All**, **Review expired**, and **Due in 30 days** tabs plus finding-type filtering.
+- **Admin import (`/admin/import`):** Trigger GitHub Release catalog fetches by tag or upload exported catalog JSON files directly.
 
-## Views
+## Development & Verification
 
-- `/guardrails` — Full-text search and faceted filtering across guardrails by pack, kind, language, category, and version.
-- `/guardrails/:gid` — Rule details, threshold defaults, deviating repositories, and cross-version history.
-- `/repos` and `/repos/:owner/:name` — Tracked repositories, release tag timelines, findings badges, and tag-to-tag diffs.
-- `/deviations` — Active deviations dashboard with finding filters and review-date tabs.
-- `/admin/import` — Import guardrails index releases by tag or file upload.
+Requires Node.js 24+ (or Docker with `node:24-slim`).
+
+```bash
+# Regenerate typed OpenAPI client from a local forseti-api checkout
+FORSETI_API_SPEC=../forseti-api/openapi.json npm run generate:api
+
+# Run full local CI parity (lint, typecheck, 95/95 coverage, bundle budget, Docker lint, Playwright E2E)
+bash scripts/check-ci-local.sh
+```
+
+## Release Artifacts
+
+Tagged releases (`vX.Y.Z`) publish a deterministic `forseti-web-dist.tar.gz` bundle accompanied by a `.sha256` checksum, Sigstore `.sigstore.json` bundle, and GitHub SLSA build provenance attestation (`SC-SIGN-001`, `SC-PROV-001`).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)

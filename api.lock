@@ -1,0 +1,8 @@
+{
+  "repo": "pirlruc/forseti-api",
+  "tag": "v0.1.0-bootstrap",
+  "spec_asset": "openapi.json",
+  "spec_sha256": "816fa7466d175b8f04d9f26c03a1ebeaf1cadc44e90e0c1fd33470673fed0d06",
+  "bootstrap_commit": "5ef432c0c8cdf2e3a0a27da2afaa8f2bc045ffd1",
+  "image": ""
+}

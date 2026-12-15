@@ -1,0 +1,103 @@
+{
+  "app": {
+    "brand": "Forseti",
+    "loading": "Loading…",
+    "logout": "Sign out",
+    "nav": {
+      "guardrails": "Guardrails",
+      "repos": "Repositories",
+      "deviations": "Deviations",
+      "adminImport": "Import"
+    }
+  },
+  "login": {
+    "title": "Sign in to Forseti",
+    "subtitle": "Engineering guardrails catalog and deviation registry.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…"
+  },
+  "guardrails": {
+    "title": "Guardrails",
+    "searchLabel": "Search guardrails",
+    "searchPlaceholder": "Search by ID, section, or rule text…",
+    "versionLabel": "Version",
+    "deprecatedLabel": "Status",
+    "deprecatedAll": "All statuses",
+    "deprecatedActive": "Active only",
+    "deprecatedOnly": "Deprecated only",
+    "facets": {
+      "kind": "Kind",
+      "pack": "Pack",
+      "language": "Language",
+      "category": "Category",
+      "clear": "Clear filters"
+    },
+    "empty": "No guardrails match the active filters.",
+    "loadMore": "Load more",
+    "deprecatedBadge": "Deprecated"
+  },
+  "detail": {
+    "back": "Back to guardrails",
+    "sourceLink": "View source on GitHub",
+    "rationale": "Rationale",
+    "thresholds": "Thresholds",
+    "noThresholds": "No numeric thresholds attached.",
+    "deviations": "Deviating repositories",
+    "noDeviations": "No repositories currently deviate from this guardrail.",
+    "history": "Version history",
+    "columns": {
+      "key": "Key",
+      "defaultValue": "Default",
+      "repo": "Repository",
+      "tag": "Tag",
+      "value": "Value",
+      "epic": "Epic",
+      "review": "Review",
+      "findings": "Findings"
+    }
+  },
+  "repos": {
+    "title": "Repositories",
+    "empty": "No repositories have reported yet.",
+    "back": "Back to repositories",
+    "latestTag": "Latest tag",
+    "deviations": "Deviations",
+    "findings": "Findings",
+    "reportsTitle": "Tag reports",
+    "diffTitle": "Compare tag reports",
+    "baselineLabel": "Baseline report",
+    "targetLabel": "Target report",
+    "diffAdded": "Added",
+    "diffRemoved": "Removed",
+    "diffChanged": "Changed",
+    "diffEmpty": "No deviation differences between these reports.",
+    "status": "Status",
+    "receivedAt": "Received",
+    "guardrailsVersion": "Guardrails"
+  },
+  "deviations": {
+    "title": "Current deviations",
+    "findingLabel": "Finding filter",
+    "findingAll": "All findings",
+    "tabAll": "All",
+    "tabExpired": "Review expired",
+    "tabDue30d": "Due in 30 days",
+    "empty": "No deviations match the active filters.",
+    "loadMore": "Load more"
+  },
+  "import": {
+    "title": "Import guardrails version",
+    "fetchHeading": "Fetch release by tag",
+    "tagLabel": "Release tag",
+    "tagPlaceholder": "e.g. 1.21.0",
+    "fetchSubmit": "Fetch and import",
+    "uploadHeading": "Upload catalog JSON",
+    "fileLabel": "Catalog JSON file",
+    "uploadSubmit": "Upload and import",
+    "versionsHeading": "Imported versions",
+    "latestBadge": "Latest",
+    "resultSummary": "Imported {{tag}} ({{count}} guardrails, {{resolved}} pending reports resolved)."
+  }
+}

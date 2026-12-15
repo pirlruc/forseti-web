@@ -1,0 +1,58 @@
+# Signed SPA bundle GitHub Release on annotated semver tags (REL-PUB-001, SC-SIGN-001, SC-PROV-001).
+name: release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+
+# CI-002
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# CI-025
+permissions: {}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10 # CI-003
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Build and package deterministic SPA tarball
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -C dist -czf forseti-web-dist.tar.gz .
+
+      - name: Upload SPA tarball for release signing and provenance attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: forseti-web-dist.tar.gz
+          retention-days: 1 # CI-041
+
+  release-sign:
+    needs: [prepare]
+    permissions:
+      contents: write
+      id-token: write # CI-038: keyless cosign + provenance attestation
+      attestations: write
+    uses: pirlruc/commondevops/.github/workflows/common-release-sign.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    with:
+      tag: ${{ github.ref_name }}
+      release_artifact: release-assets
+      release_files: forseti-web-dist.tar.gz
+      sign: true
