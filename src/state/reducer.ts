@@ -259,14 +259,22 @@ export function deviationQueryForState(
   return { finding: state.finding, review_after: null, review_before: null };
 }
 
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 function parseRepoPath(segments: readonly string[]): AppRoute {
   const owner = segments[1];
   const name = segments[2];
   if (segments.length === 3 && owner !== undefined && name !== undefined) {
     return {
       page: "repoDetail",
-      owner: decodeURIComponent(owner),
-      name: decodeURIComponent(name),
+      owner: safeDecode(owner),
+      name: safeDecode(name),
     };
   }
   return { page: "repos" };
@@ -276,7 +284,7 @@ function parseGuardrailDetailPath(segments: readonly string[], search: string): 
   const gid = segments[1];
   if (segments.length === 2 && gid !== undefined) {
     const version = readOptionalParam(new URLSearchParams(search), "version");
-    return { page: "guardrailDetail", gid: decodeURIComponent(gid), version };
+    return { page: "guardrailDetail", gid: safeDecode(gid), version };
   }
   return { page: "guardrails" };
 }

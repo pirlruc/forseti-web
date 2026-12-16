@@ -27,6 +27,10 @@ function tabClass(active: boolean): string {
   return active ? "tab-btn active" : "tab-btn";
 }
 
+function findingBadgeClass(finding: string): string {
+  return finding === "review_due_30d" ? "badge badge-warn" : "badge badge-danger";
+}
+
 function DeviationsBody({
   loading,
   loadingMore,
@@ -52,7 +56,11 @@ function DeviationsBody({
           {t("deviations.totalCount", { shown: items.length, total })}
         </p>
       ) : null}
-      {loading ? <p data-testid="deviations-loading">{t("app.loading")}</p> : null}
+      {loading ? (
+        <p role="status" aria-live="polite" data-testid="deviations-loading">
+          {t("app.loading")}
+        </p>
+      ) : null}
       {!loading && items.length === 0 ? (
         <p className="card" data-testid="deviations-empty">
           {t("deviations.empty")}
@@ -81,7 +89,7 @@ function DeviationsBody({
                 const repoHref = `/repos/${item.repo_full_name}`;
                 const ruleHref = `/guardrails/${encodeURIComponent(item.gid)}`;
                 return (
-                  <tr key={item.id} data-testid={`deviation-row-${item.gid}`}>
+                  <tr key={item.id} data-testid={`deviation-row-${String(item.id)}`}>
                     <td>
                       <AppLink href={repoHref} onNavigate={onNavigate}>
                         {item.repo_full_name}
@@ -102,7 +110,7 @@ function DeviationsBody({
                     <td>{item.review}</td>
                     <td>
                       {item.findings.map((finding) => (
-                        <span key={finding} className="badge badge-danger">
+                        <span key={finding} className={findingBadgeClass(finding)}>
                           {translateFinding(finding)}
                         </span>
                       ))}
@@ -163,9 +171,11 @@ function DeviationsControls({
   const { t } = useTranslation();
   return (
     <>
-      <div className="tabs">
+      <div className="tabs" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "all"}
           className={tabClass(tab === "all")}
           data-testid="tab-all"
           onClick={() => {
@@ -176,6 +186,8 @@ function DeviationsControls({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "review_expired"}
           className={tabClass(tab === "review_expired")}
           data-testid="tab-review-expired"
           onClick={() => {
@@ -186,6 +198,8 @@ function DeviationsControls({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "review_due_30d"}
           className={tabClass(tab === "review_due_30d")}
           data-testid="tab-review-due-30d"
           onClick={() => {

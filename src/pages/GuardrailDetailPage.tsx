@@ -60,6 +60,7 @@ function DeviationsTable({
           <tr>
             <th>{t("detail.columns.repo")}</th>
             <th>{t("detail.columns.tag")}</th>
+            <th>{t("detail.columns.defaultValue")}</th>
             <th>{t("detail.columns.value")}</th>
             <th>{t("detail.columns.why")}</th>
             <th>{t("detail.columns.epic")}</th>
@@ -82,6 +83,7 @@ function DeviationsTable({
                   </AppLink>
                 </td>
                 <td>{dev.report_tag}</td>
+                <td>{dev.org_default ?? ""}</td>
                 <td>{dev.repo_value ?? ""}</td>
                 <td>{dev.why}</td>
                 <td>{dev.epic}</td>
@@ -126,7 +128,11 @@ export function GuardrailDetailPage({
     );
   }
   if (detail === null) {
-    return <p data-testid="detail-loading">{t("app.loading")}</p>;
+    return (
+      <p role="status" aria-live="polite" data-testid="detail-loading">
+        {t("app.loading")}
+      </p>
+    );
   }
 
   const rule = detail.guardrail;
@@ -195,6 +201,9 @@ export function GuardrailDetailPage({
               >
                 {entry.version_tag}
               </AppLink>
+              {entry.deprecated ? (
+                <span className="badge badge-warn">{t("guardrails.deprecatedBadge")}</span>
+              ) : null}
               <span>{entry.text}</span>
             </div>
           );

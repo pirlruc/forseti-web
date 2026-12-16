@@ -65,7 +65,11 @@ export function ReposPage({
     );
   }
   if (loading) {
-    return <p data-testid="repos-loading">{t("app.loading")}</p>;
+    return (
+      <p role="status" aria-live="polite" data-testid="repos-loading">
+        {t("app.loading")}
+      </p>
+    );
   }
 
   return (
@@ -138,7 +142,12 @@ export function ReposPage({
                         {repo.full_name}
                       </AppLink>
                     </td>
-                    <td>{repo.latest_tag ?? ""}</td>
+                    <td>
+                      {repo.latest_tag ?? t("repos.emptyDash")}{" "}
+                      {repo.latest_status !== null ? (
+                        <span className="badge">{repo.latest_status}</span>
+                      ) : null}
+                    </td>
                     <td>{repo.deviation_count}</td>
                     <td>
                       <span

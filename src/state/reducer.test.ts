@@ -183,6 +183,11 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
       owner: "pirlruc",
       name: "demo",
     });
+    assert.deepEqual(parseRoute("/repos/%E0%A4%A/demo"), {
+      page: "repoDetail",
+      owner: "%E0%A4%A",
+      name: "demo",
+    });
     assert.deepEqual(parseRoute("/deviations"), { page: "deviations" });
     assert.deepEqual(parseRoute("/admin/import"), { page: "adminImport" });
     assert.equal(

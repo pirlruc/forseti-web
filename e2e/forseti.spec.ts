@@ -32,7 +32,7 @@ test("full Forseti browser journey (NODE-TEST-004 / APP-I18N-002)", async ({ pag
   await page.getByTestId("nav-deviations").click();
   await expect(page.getByTestId("deviations-table")).toBeVisible();
   await page.getByTestId("tab-review-due-30d").click();
-  await expect(page.getByTestId("deviation-row-PY-TEST-002")).toBeVisible();
+  await expect(page.getByTestId("deviations-table")).toContainText("PY-TEST-002");
 
   await page.getByTestId("nav-admin-import").click();
   await page
