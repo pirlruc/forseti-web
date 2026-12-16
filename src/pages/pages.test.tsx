@@ -286,6 +286,8 @@ function makeApi(overrides: Partial<ForsetiApi> = {}): ForsetiApi {
     login: () => Promise.resolve(ADMIN_USER),
     logout: () => Promise.resolve(),
     listVersions: () => Promise.resolve(VERSIONS),
+    listPacks: () => Promise.resolve([{ dir: "python", kind: "language", languages: ["python"], prefix: "PY", title: "Python" }]),
+    listCategories: () => Promise.resolve([{ token: "testing", label: "Testing" }]),
     searchGuardrails: (p): Promise<GuardrailSearchPage> =>
       Promise.resolve({
         version_tag: "0.0.0-synthetic",
@@ -342,6 +344,10 @@ const FIRST_DEVIATION = DEVIATIONS_PAGE.items[0];
 const DUE_SEARCH = "?tab=review_due_30d";
 const FACET_SEARCH = "?pack=python&kind=rule&language=python&category=testing";
 const NOT_FOUND_CODE = "not_found";
+const UNKNOWN_CODE = "unknown";
+const UNAUTH_CODE = "unauthenticated";
+const REPOS_PATH = "/repos";
+const REPO_DEMO_PATH = "/repos/pirlruc/demo";
 const REPOS_TEXT = "Repos";
 const DEMO_NAME = "demo";
 const MISSING_NAME = "missing";
@@ -918,5 +924,47 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
     });
     await flushUi();
     await slowMoreView.unmount();
+
+    const errMeApi = makeApi({
+      me: () => Promise.reject(new ApiError(500, UNKNOWN_CODE)),
+    });
+    const errMeView = await renderElement(
+      <App api={errMeApi} initialPath={REPOS_PATH} debounceMs={0} />,
+    );
+    assert.ok(byTestId(errMeView.container, "auth-error"));
+    await clickElement(byTestId(errMeView.container, "auth-retry"));
+    await errMeView.unmount();
+
+    const deepLinkApi = makeApi({
+      me: () => Promise.reject(new ApiError(401, UNAUTH_CODE)),
+    });
+    const deepLinkApp = await renderElement(
+      <App api={deepLinkApi} initialPath={REPO_DEMO_PATH} debounceMs={0} />,
+    );
+    await setInputValue(inputByTestId(deepLinkApp.container, "login-username"), "admin");
+    await setInputValue(inputByTestId(deepLinkApp.container, "login-password"), "secret");
+    await clickElement(byTestId(deepLinkApp.container, "login-submit"));
+    assert.ok(byTestId(deepLinkApp.container, "repo-detail-heading"));
+    await act(async () => {
+      window.dispatchEvent(new window.CustomEvent("forseti:unauthorized"));
+      await Promise.resolve();
+    });
+    await flushUi();
+    assert.ok(byTestId(deepLinkApp.container, "login-heading"));
+    await deepLinkApp.unmount();
+
+    const loginPath = "/login";
+    const authedLoginApp = await renderElement(
+      <App api={makeApi()} initialPath={loginPath} debounceMs={0} />,
+    );
+    assert.ok(byTestId(authedLoginApp.container, "guardrails-heading"));
+    await authedLoginApp.unmount();
+
+    const nullTagRepo: RepoSummary = { ...ALPHA_REPO, latest_tag: null, latest_status: null };
+    const nullTagView = await renderElement(
+      <ReposPage api={makeApi({ listRepos: () => Promise.resolve([nullTagRepo]) })} onNavigate={noop} />,
+    );
+    assert.ok(byTestId(nullTagView.container, "repos-table"));
+    await nullTagView.unmount();
   });
 });

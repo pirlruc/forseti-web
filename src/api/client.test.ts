@@ -111,6 +111,8 @@ void describe("createForsetiApi", () => {
     assert.equal((await api.login("admin", "pw")).username, "admin");
     await api.logout();
     assert.deepEqual(await api.listVersions(), []);
+    await api.listPacks("0.0.0-synthetic");
+    await api.listCategories("0.0.0-synthetic");
     await api.searchGuardrails({ q: "cov", deprecated: "active", limit: 20 });
     await api.searchGuardrails({ deprecated: "deprecated" });
     await api.getFacets({ version: "0.0.0-synthetic", q: "cov" });
@@ -181,5 +183,15 @@ void describe("createForsetiApi", () => {
       () => defaultApi.uploadVersion(new File(["{}"], "b.json")),
       (err: unknown) => err instanceof ApiError && err.code === "schema_invalid",
     );
+
+    let unauthorizedCount = 0;
+    const authedApi = createForsetiApi({
+      fetchImpl: () => Promise.resolve(jsonResponse({ code: "unauthenticated", title: "No" }, 401)),
+      onUnauthorized: () => {
+        unauthorizedCount += 1;
+      },
+    });
+    await assert.rejects(() => authedApi.listVersions(), ApiError);
+    assert.equal(unauthorizedCount, 1);
   });
 });

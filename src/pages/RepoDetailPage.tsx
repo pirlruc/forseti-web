@@ -6,6 +6,14 @@ import { AppLink } from "../components/AppLink.tsx";
 import { translateError } from "../i18n/index.ts";
 import { errorCodeOf, useAsyncData } from "../state/useAsyncData.ts";
 
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
 function formatScalar(value: unknown): string {
   if (value === null || value === undefined) {
     return "—";
@@ -53,7 +61,7 @@ function DiffSection({
             <div key={item.id} className="meta-row">
               <AppLink
                 href={`/guardrails/${encodeURIComponent(item.gid)}`}
-                className="badge badge-warn"
+                className="badge badge-danger"
                 onNavigate={onNavigate}
               >
                 {item.gid}
@@ -297,7 +305,11 @@ export function RepoDetailPage({
     );
   }
   if (detail === null) {
-    return <p data-testid="repo-detail-loading">{t("app.loading")}</p>;
+    return (
+      <p role="status" aria-live="polite" data-testid="repo-detail-loading">
+        {t("app.loading")}
+      </p>
+    );
   }
 
   return (
@@ -328,8 +340,10 @@ export function RepoDetailPage({
                 <td>{report.tag}</td>
                 <td>{report.status}</td>
                 <td>
-                  {report.guardrails_version_tag ??
-                    (report.guardrails_commit !== null ? report.guardrails_commit.slice(0, 7) : "")}
+                  {report.guardrails_version_tag ?? ""}{" "}
+                  {report.guardrails_commit !== null ? (
+                    <code className="gid">{report.guardrails_commit.slice(0, 7)}</code>
+                  ) : null}
                 </td>
                 <td>{report.deviation_count}</td>
                 <td>
@@ -341,7 +355,7 @@ export function RepoDetailPage({
                     {report.findings_count}
                   </span>
                 </td>
-                <td>{report.received_at}</td>
+                <td>{formatTimestamp(report.received_at)}</td>
                 <td>
                   <button
                     type="button"

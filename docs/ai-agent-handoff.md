@@ -28,7 +28,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 |------|--------|
 | Initial scaffold seed (`main`, `--archetype service`) | done |
 | `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released) |
-| `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.4` | done (`v0.2.0`) |
+| `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.4` | done (`v0.2.0` + `v0.2.1` polish/fixes) |
 
 ## Verification
 
