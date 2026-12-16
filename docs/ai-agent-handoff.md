@@ -2,8 +2,8 @@
 
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
-**Last updated:** 2026-12-15
-**Last agent focus:** Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` pinned to `pirlruc/forseti-api` `v0.2.4` (`ghcr.io/pirlruc/forseti@sha256:aab85b2f3022d5ebcb75b6d8ce77efd917b22919ee3ab4ee17850d3499d376d0`), ready for `v0.2.0`.
+**Last updated:** 2026-12-16
+**Last agent focus:** Wave 2 completion (`v0.2.1`) and `api.lock` pinned to `pirlruc/forseti-api` `v0.2.6` (`ghcr.io/pirlruc/forseti@sha256:0ea59fead9f7a1f432aa9c3c268bca8386a791892caa394779e8e911cfb6d28f`).
 
 ---
 
@@ -28,7 +28,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 |------|--------|
 | Initial scaffold seed (`main`, `--archetype service`) | done |
 | `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released) |
-| `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.4` | done (`v0.2.0` + `v0.2.1` polish/fixes) |
+| `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.6` | done (`v0.2.0` + `v0.2.1` + `api.lock` `v0.2.6`) |
 
 ## Verification
 
@@ -46,4 +46,4 @@ bash scripts/check-ci-local.sh
 
 - All Wave 1 deliverables (`FRW-WEB-001`) are complete and verified.
 
-*Last updated: 2026-12-15 — pinned `api.lock` to `forseti-api` `v0.1.2`.*
+*Last updated: 2026-12-16 — pinned `api.lock` to `forseti-api` `v0.2.6`.*
