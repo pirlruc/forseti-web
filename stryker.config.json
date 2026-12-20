@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "command",
   "commandRunner": {
-    "command": "npm test"
+    "command": "node --import tsx --import ./src/test/setup.ts --test --test-isolation=none --test-reporter=dot \"src/**/*.test.ts\" \"src/**/*.test.tsx\""
   },
   "mutate": [
     "src/api/client.ts",

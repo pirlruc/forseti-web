@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - All timestamps use your locale, and an upcoming review is shown as a warning instead of a problem.
 - The app works when the browser blocks `localStorage` or the CSRF cookie is not valid percent-encoding.
 - The Playwright suite now tests the bundle built from the checkout. It used to test the web release inside the API image.
+- The weekly mutation run finishes inside its time limit. It runs the tests in one process.
 - Dependabot tracks the image digests in `compose.e2e.yaml`. Its Docker job failed because there is no root Dockerfile.
 
 ### Security
