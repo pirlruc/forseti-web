@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "../api/client.ts";
 import { resolveNextCursor } from "./reducer.ts";
@@ -9,7 +9,7 @@ export function errorCodeOf(err: unknown): string {
 }
 
 /** Combine initial page results with cursor-appended items and error state. */
-export function mergeCursorPage<Item>(
+export function mergeCursorPage<Item extends { readonly id: number }>(
   initialItems: readonly Item[] | undefined,
   initialNextCursor: string | null | undefined,
   extraItems: readonly Item[],
@@ -21,7 +21,9 @@ export function mergeCursorPage<Item>(
   readonly nextCursor: string | null;
   readonly errorCode: string | null;
 } {
-  const items = [...(initialItems ?? []), ...extraItems];
+  // Rows can move between pages while the reader pages through them.
+  const byId = new Map([...(initialItems ?? []), ...extraItems].map((item) => [item.id, item]));
+  const items = [...byId.values()];
   const initialCursor = resolveNextCursor(null, [], initialNextCursor ?? null).cursor;
   const nextCursor = extraCursor !== undefined ? extraCursor : initialCursor;
   const errorCode = loadMoreError ?? pageError;
@@ -91,29 +93,43 @@ export function useCursorLoadMore<Item>(
   const [extraCursor, setExtraCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const generation = useRef(0);
 
   useEffect(() => {
     setExtraItems([]);
     setExtraCursor(undefined);
     setLoadMoreError(null);
+    setLoadingMore(false);
+    return () => {
+      // Requests started for the previous filters must not touch the new results.
+      generation.current += 1;
+    };
   }, [resetKey]);
 
   async function loadMore(cursor: string): Promise<void> {
     if (loadingMore) {
       return;
     }
+    const startedIn = generation.current;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
       const page = await fetchPage(cursor);
+      if (startedIn !== generation.current) {
+        return;
+      }
       setExtraItems((prev) => [...prev, ...page.items]);
       const paged = resolveNextCursor(cursor, seenCursors, page.next_cursor);
       onAdvance(cursor);
       setExtraCursor(paged.cursor);
     } catch (err) {
-      setLoadMoreError(errorCodeOf(err));
+      if (startedIn === generation.current) {
+        setLoadMoreError(errorCodeOf(err));
+      }
     } finally {
-      setLoadingMore(false);
+      if (startedIn === generation.current) {
+        setLoadingMore(false);
+      }
     }
   }
 

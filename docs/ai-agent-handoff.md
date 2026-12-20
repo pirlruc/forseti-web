@@ -2,8 +2,8 @@
 
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
-**Last updated:** 2026-12-16
-**Last agent focus:** Wave 2 completion (`v0.2.1`) and `api.lock` pinned to `pirlruc/forseti-api` `v0.2.6` (`ghcr.io/pirlruc/forseti@sha256:0ea59fead9f7a1f432aa9c3c268bca8386a791892caa394779e8e911cfb6d28f`).
+**Last updated:** 2026-12-20
+**Last agent focus:** `FRW-WEB-003` correctness and accessibility fixes (`v0.3.0`), with `api.lock` on `pirlruc/forseti-api` `v0.3.0`.
 
 ---
 
@@ -18,8 +18,8 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 - `docs/guardrails`: annotated tag `1.21.0` (`8dc0fe022d8a87232ed30ecd394295bd99d2864b`)
 - `.github/scaffold`: annotated tag `1.20.0` (`34a6801ce1fb5a65c2ee8b1ed45fb0bdb61a89a8`)
 - `nodedevops`: `1.4.0` (`7b21c748677de117970eaf8dfdc06b0c2c7fcc48`)
-- `commondevops`: `v6.19.0` (`1a22d46de18ac1d0d427c708d455329da387fada`)
-- `containerdevops`: `6.16.1` (`dd23f7c382691b2481641cd45c38bb0ef5ad3211`)
+- `commondevops`: `v6.20.1` (`b42163fe5b4b922f545fb1811d0397ac1d70af08`), also the source of `scripts/check_suppressions.py` and `scripts/suppression_*.py`
+- `containerdevops`: `6.17.1` (`0932e93c135aff3a2fc90c358cd45a8cdbc13f4a`)
 - `@playwright/test` & `mcr.microsoft.com/playwright`: `v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5`
 
 ## Delivery status
@@ -29,6 +29,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 | Initial scaffold seed (`main`, `--archetype service`) | done |
 | `FRW-WEB-001` SPA, generated OpenAPI client, 95/95 tests, Playwright E2E, CI/release | done (`v0.1.0` released) |
 | `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.6` | done (`v0.2.0` + `v0.2.1` + `api.lock` `v0.2.6`) |
+| `FRW-WEB-003` Wave 3 fixes, e2e against the checkout build, patched dev dependencies | done (`v0.3.0`) |
 
 ## Verification
 
@@ -40,10 +41,14 @@ bash scripts/check-ci-local.sh
 
 - **Host Node 22 vs Node 24 (`NODE-RUN-001`):** Local hosts running Node 22 run `npm` / `node` commands inside digest-pinned `node:24-slim` via `scripts/check-ci-local.sh` so coverage and lockfile behavior match `nodedevops` `1.3.0`.
 - **TypeScript 6 + `openapi-typescript@7.13.0`:** `.npmrc` sets `legacy-peer-deps=true` (matching `moneta-web`).
-- **First-cycle `api.lock` bootstrap:** Before `forseti-api` `v0.1.0` releases in P8.2, `api.lock` carries `bootstrap_commit` so CI `e2e` builds `forseti:local` from that commit with `--build-context web-assets=./dist`. P8.3 replaces `api.lock` with the released `forseti-api` `v0.1.0` OpenAPI asset and signed GHCR image digest.
+- **E2E serves `dist/`:** `e2e/Dockerfile.api` copies this checkout's `dist/` over the SPA inside the API image. Run `npm run build` first. The first Playwright test fails when the served page is not that build.
+- **npm `overrides`:** `package.json` raises `minimatch` for `@stryker-mutator/core` and `qs` for `typed-rest-client`, because both pin vulnerable versions. Remove an override once upstream moves.
+- **Pages remount on navigation:** `App` gives each visit a new key, so a page reads its filters from the URL once. Do not add effects that copy the URL into state.
+- **Suppression gate reads commits:** `scripts/check_suppressions.py` compares commits with `main`. Commit before you rely on its result.
+- **StrykerJS:** The command runner needs `ps`, which `node:24-slim` lacks. Use the Playwright image.
 
 ## Suggested next work
 
-- All Wave 1 deliverables (`FRW-WEB-001`) are complete and verified.
+- No open items. See the issue list.
 
-*Last updated: 2026-12-16 — pinned `api.lock` to `forseti-api` `v0.2.6`.*
+*Last updated: 2026-12-20 — wave 3 fixes and `forseti-api` `v0.3.0`.*

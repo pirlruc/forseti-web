@@ -24,7 +24,6 @@ export type GuardrailsAction =
   | { readonly type: "setDeprecated"; readonly value: DeprecatedFilter }
   | { readonly type: "toggleFacet"; readonly key: FacetKey; readonly value: string }
   | { readonly type: "clearFilters" }
-  | { readonly type: "sync"; readonly search: string }
   | { readonly type: "advanceCursor"; readonly nextCursor: string | null };
 
 /** Deviation dashboard date filter tab. */
@@ -51,7 +50,6 @@ export type DeviationsAction =
   | { readonly type: "setRepo"; readonly value: string }
   | { readonly type: "setGid"; readonly value: string }
   | { readonly type: "setSort"; readonly value: DeviationSort }
-  | { readonly type: "sync"; readonly search: string }
   | { readonly type: "advanceCursor"; readonly nextCursor: string | null };
 
 /** Parsed SPA client-side route. */

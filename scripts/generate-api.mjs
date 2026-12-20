@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -36,22 +34,9 @@ if (actual !== lock.spec_sha256) {
 }
 
 mkdirSync("src/generated", { recursive: true });
-let tempDir = "";
-try {
-  let specSource = localSpecPath;
-  if (specSource === "") {
-    tempDir = mkdtempSync(join(tmpdir(), "forseti-openapi-"));
-    specSource = join(tempDir, "openapi.json");
-    writeFileSync(specSource, bytes);
-  }
-  const run = spawnSync(
-    "npx",
-    ["openapi-typescript", specSource, "-o", "src/generated/schema.ts"],
-    { stdio: "inherit" },
-  );
-  process.exitCode = run.status ?? 1;
-} finally {
-  if (tempDir !== "") {
-    rmSync(tempDir, { recursive: true, force: true });
-  }
-}
+// The verified bytes go straight to the generator, so they cannot change in between.
+const run = spawnSync("npx", ["openapi-typescript", "-o", "src/generated/schema.ts"], {
+  input: bytes,
+  stdio: ["pipe", "inherit", "inherit"],
+});
+process.exitCode = run.status ?? 1;

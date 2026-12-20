@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import type { DeviationsPage as DeviationsResponse, ForsetiApi } from "../api/client.ts";
 import { AppLink } from "../components/AppLink.tsx";
+import { FindingBadges } from "../components/FindingBadges.tsx";
+import { Tabs } from "../components/Tabs.tsx";
 import { translateError, translateFinding } from "../i18n/index.ts";
 import {
   deviationQueryForState,
@@ -23,13 +25,7 @@ const FINDING_OPTIONS = [
   "threshold_mismatch",
 ] as const;
 
-function tabClass(active: boolean): string {
-  return active ? "tab-btn active" : "tab-btn";
-}
-
-function findingBadgeClass(finding: string): string {
-  return finding === "review_due_30d" ? "badge badge-warn" : "badge badge-danger";
-}
+const TABS_ID = "deviations";
 
 function DeviationsBody({
   loading,
@@ -109,11 +105,7 @@ function DeviationsBody({
                     <td>{item.epic}</td>
                     <td>{item.review}</td>
                     <td>
-                      {item.findings.map((finding) => (
-                        <span key={finding} className={findingBadgeClass(finding)}>
-                          {translateFinding(finding)}
-                        </span>
-                      ))}
+                      <FindingBadges findings={item.findings} />
                     </td>
                   </tr>
                 );
@@ -146,23 +138,19 @@ function toDeviationSort(value: string): DeviationSort {
 }
 
 function DeviationsControls({
-  tab,
   finding,
   repo,
   gid,
   sort,
-  onSelectTab,
   onSelectFinding,
   onRepoChange,
   onGidChange,
   onSortChange,
 }: {
-  readonly tab: DeviationTab;
   readonly finding: string | null;
   readonly repo: string;
   readonly gid: string;
   readonly sort: DeviationSort;
-  readonly onSelectTab: (nextTab: DeviationTab) => void;
   readonly onSelectFinding: (nextFinding: string | null) => void;
   readonly onRepoChange: (value: string) => void;
   readonly onGidChange: (value: string) => void;
@@ -170,107 +158,67 @@ function DeviationsControls({
 }): ReactNode {
   const { t } = useTranslation();
   return (
-    <>
-      <div className="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "all"}
-          className={tabClass(tab === "all")}
-          data-testid="tab-all"
-          onClick={() => {
-            onSelectTab("all");
+    <div className="controls-row">
+      <div className="field">
+        <label htmlFor="finding-select">{t("deviations.findingLabel")}</label>
+        <select
+          id="finding-select"
+          data-testid="finding-select"
+          value={finding ?? ""}
+          onChange={(e) => {
+            onSelectFinding(e.target.value === "" ? null : e.target.value);
           }}
         >
-          {t("deviations.tabAll")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "review_expired"}
-          className={tabClass(tab === "review_expired")}
-          data-testid="tab-review-expired"
-          onClick={() => {
-            onSelectTab("review_expired");
-          }}
-        >
-          {t("deviations.tabExpired")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "review_due_30d"}
-          className={tabClass(tab === "review_due_30d")}
-          data-testid="tab-review-due-30d"
-          onClick={() => {
-            onSelectTab("review_due_30d");
-          }}
-        >
-          {t("deviations.tabDue30d")}
-        </button>
+          <option value="">{t("deviations.findingAll")}</option>
+          {FINDING_OPTIONS.map((code) => (
+            <option key={code} value={code}>
+              {translateFinding(code)}
+            </option>
+          ))}
+        </select>
       </div>
-      <div className="controls-row">
-        <div className="field">
-          <label htmlFor="finding-select">{t("deviations.findingLabel")}</label>
-          <select
-            id="finding-select"
-            data-testid="finding-select"
-            value={finding ?? ""}
-            onChange={(e) => {
-              onSelectFinding(e.target.value === "" ? null : e.target.value);
-            }}
-          >
-            <option value="">{t("deviations.findingAll")}</option>
-            {FINDING_OPTIONS.map((code) => (
-              <option key={code} value={code}>
-                {translateFinding(code)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="deviations-repo">{t("deviations.repoLabel")}</label>
-          <input
-            id="deviations-repo"
-            type="search"
-            data-testid="deviations-repo-input"
-            placeholder={t("deviations.repoPlaceholder")}
-            value={repo}
-            onChange={(e) => {
-              onRepoChange(e.target.value);
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="deviations-gid">{t("deviations.gidLabel")}</label>
-          <input
-            id="deviations-gid"
-            type="search"
-            data-testid="deviations-gid-input"
-            placeholder={t("deviations.gidPlaceholder")}
-            value={gid}
-            onChange={(e) => {
-              onGidChange(e.target.value);
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="deviations-sort">{t("deviations.sortLabel")}</label>
-          <select
-            id="deviations-sort"
-            data-testid="deviations-sort-select"
-            value={sort}
-            onChange={(e) => {
-              onSortChange(toDeviationSort(e.target.value));
-            }}
-          >
-            <option value="">{t("deviations.sortDefault")}</option>
-            <option value="review_asc">{t("deviations.sortReviewAsc")}</option>
-            <option value="review_desc">{t("deviations.sortReviewDesc")}</option>
-          </select>
-        </div>
+      <div className="field">
+        <label htmlFor="deviations-repo">{t("deviations.repoLabel")}</label>
+        <input
+          id="deviations-repo"
+          type="search"
+          data-testid="deviations-repo-input"
+          placeholder={t("deviations.repoPlaceholder")}
+          value={repo}
+          onChange={(e) => {
+            onRepoChange(e.target.value);
+          }}
+        />
       </div>
-    </>
+      <div className="field">
+        <label htmlFor="deviations-gid">{t("deviations.gidLabel")}</label>
+        <input
+          id="deviations-gid"
+          type="search"
+          data-testid="deviations-gid-input"
+          placeholder={t("deviations.gidPlaceholder")}
+          value={gid}
+          onChange={(e) => {
+            onGidChange(e.target.value);
+          }}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="deviations-sort">{t("deviations.sortLabel")}</label>
+        <select
+          id="deviations-sort"
+          data-testid="deviations-sort-select"
+          value={sort}
+          onChange={(e) => {
+            onSortChange(toDeviationSort(e.target.value));
+          }}
+        >
+          <option value="">{t("deviations.sortDefault")}</option>
+          <option value="review_asc">{t("deviations.sortReviewAsc")}</option>
+          <option value="review_desc">{t("deviations.sortReviewDesc")}</option>
+        </select>
+      </div>
+    </div>
   );
 }
 
@@ -362,13 +310,6 @@ export function DeviationsPage({
   const { tab, finding, sort } = state;
 
   useEffect(() => {
-    const parsed = parseDeviationsQuery(initialSearch);
-    dispatch({ type: "sync", search: initialSearch });
-    setDebouncedRepo(parsed.repo);
-    setDebouncedGid(parsed.gid);
-  }, [initialSearch]);
-
-  useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedRepo(state.repo);
       setDebouncedGid(state.gid);
@@ -411,43 +352,54 @@ export function DeviationsPage({
   );
   const totalCount = firstPage === null ? null : firstPage.total;
 
+  const tabs = [
+    { id: "all", label: t("deviations.tabAll"), testId: "tab-all" },
+    { id: "review_expired", label: t("deviations.tabExpired"), testId: "tab-review-expired" },
+    { id: "review_due_30d", label: t("deviations.tabDue30d"), testId: "tab-review-due-30d" },
+  ] as const;
+
   return (
     <section>
       <h1 data-testid="deviations-heading">{t("deviations.title")}</h1>
-      <DeviationsControls
-        tab={tab}
-        finding={finding}
-        repo={state.repo}
-        gid={state.gid}
-        sort={sort}
-        onSelectTab={(nextTab) => {
+      <Tabs
+        idPrefix={TABS_ID}
+        tabs={tabs}
+        selected={tab}
+        onSelect={(nextTab) => {
           dispatch({ type: "setTab", tab: nextTab });
         }}
-        onSelectFinding={(nextFinding) => {
-          dispatch({ type: "setFinding", finding: nextFinding });
-        }}
-        onRepoChange={(value) => {
-          dispatch({ type: "setRepo", value });
-        }}
-        onGidChange={(value) => {
-          dispatch({ type: "setGid", value });
-        }}
-        onSortChange={(value) => {
-          dispatch({ type: "setSort", value });
-        }}
-      />
-      <ErrorBanner errorCode={merged.errorCode} data-testid="deviations-error" />
-      <DeviationsBody
-        loading={pageRes.loading}
-        loadingMore={pager.loadingMore}
-        items={merged.items}
-        total={totalCount}
-        nextCursor={merged.nextCursor}
-        onNavigate={onNavigate}
-        onLoadMore={(cursor) => {
-          void pager.loadMore(cursor);
-        }}
-      />
+      >
+        <DeviationsControls
+          finding={finding}
+          repo={state.repo}
+          gid={state.gid}
+          sort={sort}
+          onSelectFinding={(nextFinding) => {
+            dispatch({ type: "setFinding", finding: nextFinding });
+          }}
+          onRepoChange={(value) => {
+            dispatch({ type: "setRepo", value });
+          }}
+          onGidChange={(value) => {
+            dispatch({ type: "setGid", value });
+          }}
+          onSortChange={(value) => {
+            dispatch({ type: "setSort", value });
+          }}
+        />
+        <ErrorBanner errorCode={merged.errorCode} data-testid="deviations-error" />
+        <DeviationsBody
+          loading={pageRes.loading}
+          loadingMore={pager.loadingMore}
+          items={merged.items}
+          total={totalCount}
+          nextCursor={merged.nextCursor}
+          onNavigate={onNavigate}
+          onLoadMore={(cursor) => {
+            void pager.loadMore(cursor);
+          }}
+        />
+      </Tabs>
     </section>
   );
 }

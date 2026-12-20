@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type ReactNode, type SyntheticEvent } fr
 import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, GuardrailVersionItem, ImportVersionResponse } from "../api/client.ts";
+import { formatTimestamp } from "../i18n/format.ts";
 import { translateError } from "../i18n/index.ts";
 import { errorCodeOf, useAsyncData } from "../state/useAsyncData.ts";
 
@@ -45,7 +46,7 @@ function VersionsTableCard({
                 </td>
                 <td>{ver.commit_sha.slice(0, 7)}</td>
                 <td>{ver.index_sha256.slice(0, 12)}</td>
-                <td>{ver.imported_at}</td>
+                <td>{formatTimestamp(ver.imported_at)}</td>
               </tr>
             ))}
           </tbody>

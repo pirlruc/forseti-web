@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, GuardrailDetailResponse } from "../api/client.ts";
 import { AppLink } from "../components/AppLink.tsx";
-import { translateError, translateFinding } from "../i18n/index.ts";
+import { FindingBadges } from "../components/FindingBadges.tsx";
+import { translateError } from "../i18n/index.ts";
 import { guardrailSourceUrl } from "../state/reducer.ts";
 import { useAsyncData } from "../state/useAsyncData.ts";
 
@@ -69,10 +70,10 @@ function DeviationsTable({
           </tr>
         </thead>
         <tbody>
-          {deviations.map((dev) => {
+          {deviations.map((dev, index) => {
             const href = `/repos/${dev.repo_full_name}`;
             return (
-              <tr key={`${dev.repo_full_name}:${String(dev.report_id)}:${dev.key ?? ""}`}>
+              <tr key={`${String(dev.report_id)}:${String(index)}`}>
                 <td>
                   <AppLink
                     href={href}
@@ -89,11 +90,7 @@ function DeviationsTable({
                 <td>{dev.epic}</td>
                 <td>{dev.review}</td>
                 <td>
-                  {dev.findings.map((finding) => (
-                    <span key={finding} className="badge badge-danger">
-                      {translateFinding(finding)}
-                    </span>
-                  ))}
+                  <FindingBadges findings={dev.findings} />
                 </td>
               </tr>
             );

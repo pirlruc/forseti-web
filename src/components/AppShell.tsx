@@ -1,47 +1,34 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { UserView } from "../api/client.ts";
 import type { AppRoute } from "../state/reducer.ts";
+import type { Theme } from "../state/useTheme.ts";
 import { AppLink } from "./AppLink.tsx";
 
 function navClass(active: boolean): string {
   return active ? "nav-link active" : "nav-link";
 }
 
-function readInitialTheme(): "light" | "dark" {
-  const saved = window.localStorage.getItem("forseti-theme");
-  if (saved === "dark" || saved === "light") {
-    return saved;
-  }
-  return typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
 /** Shared top navigation bar and page container for authenticated Forseti views. */
 export function AppShell({
   user,
   route,
+  theme,
+  onToggleTheme,
   onNavigate,
   onLogout,
   children,
 }: {
   readonly user: UserView;
   readonly route: AppRoute;
+  readonly theme: Theme;
+  readonly onToggleTheme: () => void;
   readonly onNavigate: (path: string) => void;
   readonly onLogout: () => void;
   readonly children: ReactNode;
 }): ReactNode {
   const { t } = useTranslation();
-  const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("forseti-theme", theme);
-  }, [theme]);
-
   const guardrailsActive = route.page === "guardrails" || route.page === "guardrailDetail";
   const reposActive = route.page === "repos" || route.page === "repoDetail";
   const deviationsActive = route.page === "deviations";
@@ -99,9 +86,7 @@ export function AppShell({
             type="button"
             data-testid="theme-toggle"
             aria-pressed={theme === "dark"}
-            onClick={() => {
-              setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-            }}
+            onClick={onToggleTheme}
           >
             {theme === "dark" ? t("app.themeLight") : t("app.themeDark")}
           </button>

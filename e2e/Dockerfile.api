@@ -1,3 +1,5 @@
-# Ephemeral E2E wrapper image for local and CI Playwright runs (unpublished).
+# Ephemeral E2E image for local and CI Playwright runs (unpublished).
+# It serves this checkout's dist/ instead of the SPA release bundled with the API image.
 ARG BASE_IMAGE=forseti:local
 FROM ${BASE_IMAGE}
+COPY --from=web-assets / /app/web/

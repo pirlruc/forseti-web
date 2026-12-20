@@ -45,7 +45,8 @@ updates:
       - dependency-name: eslint
         versions: [">= 10.0.0"]
 
-  - package-ecosystem: docker
+  # Image digests live in compose.e2e.yaml. e2e/Dockerfile.api takes its base from api.lock.
+  - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly

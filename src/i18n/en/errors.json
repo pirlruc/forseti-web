@@ -22,6 +22,12 @@
   "checksum_mismatch": "Downloaded release asset failed SHA-256 verification.",
   "version_conflict": "This tag or commit was already imported with different content.",
   "token_not_configured": "Guardrails read token is not configured on this server.",
+  "tag_mismatch": "The downloaded catalog belongs to a different version than the requested tag.",
+  "invalid_request": "Some of the submitted values are not valid. Check them and try again.",
+  "bad_request": "The server could not read this request.",
+  "method_not_allowed": "This action is not supported by the server.",
+  "jwks_unavailable": "GitHub's signing keys are temporarily unavailable. Try again shortly.",
+  "internal_error": "The server failed to process this request. Try again, and check the server log if it continues.",
   "network_error": "Unable to reach the Forseti API.",
   "unknown": "An unexpected error occurred."
 }

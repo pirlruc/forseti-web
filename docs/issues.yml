@@ -154,3 +154,77 @@ milestones:
           - NODE-TEST-004
           - APP-I18N-001
           - APP-I18N-002
+      - id: FRW-WEB-003
+        status: done
+        title: Session, paging, and accessibility fixes, and e2e coverage of the checkout build (v0.3.0)
+        decision: >-
+          In the context of preparing the Forseti web app for daily use, facing
+          stale responses, filters that survive navigation, lost pages after an
+          expired session, and a browser suite that tested an older release, we
+          decided to remount a page on every navigation, use the native dialog
+          element, and overlay the checkout build on the API image in e2e, to
+          achieve predictable state with no new runtime dependency, accepting
+          that a page loads its data again on every visit.
+        overview:
+          problem: >-
+            Reading the code found twenty defects that the unit tests did not
+            cover, and the Playwright stack served the web release bundled with
+            the API image instead of the code under review.
+          goal: >-
+            Fix each defect with a regression test that fails on the old code,
+            and make the browser suite test the bundle built from the checkout.
+        acceptance_criteria:
+          - Every fix has a regression test that failed before the change
+          - The Playwright suite asserts that the served page is the checkout build
+          - npm audit reports no known vulnerability
+          - The bundle stays inside the JS and CSS budgets
+        guardrail_refs:
+          - NODE-TEST-004
+          - NODE-CPLX-001
+          - APP-PAGE-001
+          - APP-I18N-002
+          - SC-DEP-001
+        tasks:
+          - id: FRW-WEB-003-T1
+            status: done
+            title: Fix session, navigation, paging, and label defects
+            instructions:
+              files:
+                - src/App.tsx
+                - src/state/
+                - src/pages/
+                - src/i18n/
+            verification:
+              - npm run test:coverage
+            guardrail_refs:
+              - APP-PAGE-001
+              - NODE-CPLX-001
+          - id: FRW-WEB-003-T2
+            status: done
+            title: Make tabs and the report view usable with a keyboard
+            instructions:
+              files:
+                - src/components/Tabs.tsx
+                - src/components/ReportDetailDialog.tsx
+                - e2e/forseti.spec.ts
+            verification:
+              - npm run test:e2e
+            guardrail_refs:
+              - NODE-TEST-004
+          - id: FRW-WEB-003-T3
+            status: done
+            title: Test the checkout build in e2e, patch dev dependencies, and refresh CI pins
+            instructions:
+              files:
+                - compose.e2e.yaml
+                - e2e/Dockerfile.api
+                - package.json
+                - .github/dependabot.yml
+                - .github/workflows/
+                - scripts/
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - SC-DEP-001
+              - CI-008
+              - CI-034

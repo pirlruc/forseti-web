@@ -10,6 +10,6 @@ CI_LINT_IMAGE="ghcr.io/pirlruc/ci-lint@sha256:5968a067a5637d00e4752f5c76c5bb0da2
 docker run --rm -v "${ROOT}:/work" -w /work "${CI_LINT_IMAGE}" sh -eu -c '
   actionlint
   shellcheck scripts/*.sh
-  zizmor --offline .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/stryker.yml
+  zizmor --offline .github/workflows
   gitleaks dir --no-banner --redact --verbose .
 '

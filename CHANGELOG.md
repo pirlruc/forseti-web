@@ -6,6 +6,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+### Added
+
+- Deviation tabs support the arrow, Home, and End keys and label their panel. The report view is a native modal dialog with Escape, a focus trap, and focus return.
+- Messages for the error codes introduced by `forseti-api` v0.3.0, and names for the `deprecated_id` and `threshold_mismatch` findings.
+- The release workflow refuses a tag that differs from the `package.json` version.
+
+### Changed
+
+- The theme follows the system until you pick one. Earlier versions stored the first theme they saw.
+- The default catalog version is labelled "Latest". It was labelled "All", but it always showed the latest version.
+- Reports in the comparison selectors show their short commit, so two reports of one tag can be told apart.
+- `api.lock` points to `forseti-api` v0.3.0.
+
+### Fixed
+
+- A "Load more" response for earlier filters no longer adds rows to the current results, and a row that appears on two pages is shown once.
+- "Review expired" no longer includes reviews that are due today.
+- A failed sign-out keeps you signed in and says that the session may still be active.
+- After a session expires, signing in returns you to the page and filters you had open.
+- A navigation link to the current page resets its filters, and leaving a crashed page recovers the app.
+- Opening a second report quickly can no longer show the first one.
+- All timestamps use your locale, and an upcoming review is shown as a warning instead of a problem.
+- The app works when the browser blocks `localStorage` or the CSRF cookie is not valid percent-encoding.
+- The Playwright suite now tests the bundle built from the checkout. It used to test the web release inside the API image.
+- The weekly mutation run finishes inside its time limit. It runs the tests in one process.
+- Dependabot tracks the image digests in `compose.e2e.yaml`. Its Docker job failed because there is no root Dockerfile.
+
+### Security
+
+- Development dependencies `minimatch` and `qs` are raised to patched versions with npm `overrides`.
+- `scripts/generate-api.mjs` passes the verified OpenAPI bytes directly to the generator instead of through a temporary file.
+
 ## [0.2.1] - 2026-12-16
 
 ### Added

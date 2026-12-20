@@ -22,4 +22,11 @@ export const API_ERROR_CODES = [
   "upstream_error",
   "checksum_mismatch",
   "token_not_configured",
+  "version_conflict",
+  "tag_mismatch",
+  "invalid_request",
+  "bad_request",
+  "method_not_allowed",
+  "jwks_unavailable",
+  "internal_error",
 ] as const;

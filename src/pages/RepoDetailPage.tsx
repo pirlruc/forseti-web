@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ForsetiApi, ReportDetailResponse, ReportDiffResponse } from "../api/client.ts";
+import type { ForsetiApi, ReportDiffResponse } from "../api/client.ts";
 import { AppLink } from "../components/AppLink.tsx";
+import { ReportDetailDialog } from "../components/ReportDetailDialog.tsx";
+import { formatTimestamp } from "../i18n/format.ts";
 import { translateError } from "../i18n/index.ts";
-import { errorCodeOf, useAsyncData } from "../state/useAsyncData.ts";
-
-function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
-}
+import { useAsyncData } from "../state/useAsyncData.ts";
 
 function formatScalar(value: unknown): string {
   if (value === null || value === undefined) {
@@ -113,91 +107,13 @@ function DiffSection({
   );
 }
 
-function ReportDetailModal({
-  detail,
-  loading,
-  errorCode,
-  onClose,
-  onNavigate,
-}: {
-  readonly detail: ReportDetailResponse | null;
-  readonly loading: boolean;
-  readonly errorCode: string | null;
-  readonly onClose: () => void;
-  readonly onNavigate: (path: string) => void;
-}): ReactNode {
-  const { t } = useTranslation();
-  return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" data-testid="report-detail-modal">
-      <div className="modal-panel">
-        <div className="meta-row" style={{ justifyContent: "space-between" }}>
-          <h2>{detail !== null ? t("repos.reportDetailTitle", { tag: detail.tag }) : t("app.loading")}</h2>
-          <button type="button" data-testid="close-report-detail" onClick={onClose}>
-            {t("repos.closeDetail")}
-          </button>
-        </div>
-        {loading ? <p>{t("app.loading")}</p> : null}
-        {errorCode !== null ? (
-          <div className="alert-error" role="alert">
-            {translateError(errorCode)}
-          </div>
-        ) : null}
-        {detail !== null ? (
-          <>
-            <p className="muted">
-              {t("repos.receivedAt")}: {detail.received_at} ·{" "}
-              {t("repos.deviations")}: {detail.deviations.length}
-            </p>
-            {detail.deviations.length === 0 ? (
-              <p className="muted">{t("repos.reportNoDeviations")}</p>
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t("detail.columns.guardrail")}</th>
-                      <th>{t("detail.columns.key")}</th>
-                      <th>{t("detail.columns.value")}</th>
-                      <th>{t("detail.columns.epic")}</th>
-                      <th>{t("detail.columns.review")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.deviations.map((dev) => (
-                      <tr key={dev.id}>
-                        <td>
-                          <AppLink
-                            href={`/guardrails/${encodeURIComponent(dev.gid)}`}
-                            className="gid"
-                            onNavigate={onNavigate}
-                          >
-                            {dev.gid}
-                          </AppLink>
-                        </td>
-                        <td>{dev.key ?? ""}</td>
-                        <td>{dev.repo_value ?? dev.why}</td>
-                        <td>{dev.epic}</td>
-                        <td>{dev.review}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function RepoDiffCard({
   api,
   reports,
   onNavigate,
 }: {
   readonly api: ForsetiApi;
-  readonly reports: readonly { readonly id: number; readonly tag: string }[];
+  readonly reports: readonly { readonly id: number; readonly tag: string; readonly sha: string }[];
   readonly onNavigate: (path: string) => void;
 }): ReactNode {
   const { t } = useTranslation();
@@ -230,7 +146,7 @@ function RepoDiffCard({
           >
             {reports.map((report) => (
               <option key={report.id} value={String(report.id)}>
-                {report.tag}
+                {t("repos.reportOption", { tag: report.tag, sha: report.sha.slice(0, 7) })}
               </option>
             ))}
           </select>
@@ -247,14 +163,14 @@ function RepoDiffCard({
           >
             {reports.map((report) => (
               <option key={report.id} value={String(report.id)}>
-                {report.tag}
+                {t("repos.reportOption", { tag: report.tag, sha: report.sha.slice(0, 7) })}
               </option>
             ))}
           </select>
         </div>
       </div>
       {errorCode !== null ? (
-        <div className="alert-error" role="alert" data-testid="repo-detail-error">
+        <div className="alert-error" role="alert" data-testid="repo-diff-error">
           {translateError(errorCode)}
         </div>
       ) : null}
@@ -278,24 +194,7 @@ export function RepoDetailPage({
   const { t } = useTranslation();
   const load = useCallback(() => api.getRepo(owner, name), [api, owner, name]);
   const { data: detail, errorCode } = useAsyncData(load);
-  const [selectedReport, setSelectedReport] = useState<ReportDetailResponse | null>(null);
-  const [reportLoading, setReportLoading] = useState(false);
-  const [reportError, setReportError] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-
-  async function inspectReport(reportId: number): Promise<void> {
-    setModalOpen(true);
-    setSelectedReport(null);
-    setReportError(null);
-    setReportLoading(true);
-    try {
-      setSelectedReport(await api.getReportDetail(reportId));
-    } catch (err) {
-      setReportError(errorCodeOf(err));
-    } finally {
-      setReportLoading(false);
-    }
-  }
+  const [inspectedId, setInspectedId] = useState<number | null>(null);
 
   if (errorCode !== null) {
     return (
@@ -336,7 +235,7 @@ export function RepoDetailPage({
           </thead>
           <tbody>
             {detail.reports.map((report) => (
-              <tr key={report.id} data-testid={`report-row-${report.tag}`}>
+              <tr key={report.id} data-testid={`report-row-${String(report.id)}`}>
                 <td>{report.tag}</td>
                 <td>{report.status}</td>
                 <td>
@@ -359,9 +258,9 @@ export function RepoDetailPage({
                 <td>
                   <button
                     type="button"
-                    data-testid={`inspect-report-${report.tag}`}
+                    data-testid={`inspect-report-${String(report.id)}`}
                     onClick={() => {
-                      void inspectReport(report.id);
+                      setInspectedId(report.id);
                     }}
                   >
                     {t("repos.viewReport")}
@@ -379,13 +278,13 @@ export function RepoDetailPage({
           {t("repos.diffSingleReport")}
         </p>
       ) : null}
-      {modalOpen ? (
-        <ReportDetailModal
-          detail={selectedReport}
-          loading={reportLoading}
-          errorCode={reportError}
+      {inspectedId !== null ? (
+        <ReportDetailDialog
+          key={inspectedId}
+          api={api}
+          reportId={inspectedId}
           onClose={() => {
-            setModalOpen(false);
+            setInspectedId(null);
           }}
           onNavigate={onNavigate}
         />

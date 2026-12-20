@@ -17,9 +17,10 @@ export interface paths {
          * Upload Version
          * @description Import a guardrails catalog index uploaded as a multipart JSON file.
          *
+         *     The caller is authenticated before the body is read.
+         *
          *     Args:
-         *         request: Authenticated session request with CSRF header.
-         *         file: Uploaded JSON index file.
+         *         request: Authenticated session request with CSRF header and a `file` part.
          *
          *     Returns:
          *         ImportVersionResponse JSON (201 created or 200 idempotent).
@@ -539,14 +540,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Body_upload_version_api_v1_admin_guardrail_versions_post */
-        Body_upload_version_api_v1_admin_guardrail_versions_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
         /**
          * CategoryItem
          * @description Guardrail category token and label.
@@ -691,6 +684,18 @@ export interface components {
             tag: string;
         };
         /**
+         * FieldError
+         * @description Location and reason of one invalid request value, without the value itself.
+         */
+        FieldError: {
+            /** Loc */
+            loc: (number | string)[];
+            /** Msg */
+            msg: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * GuardrailDetailResponse
          * @description Full guardrail detail with thresholds, current deviations, and version history.
          */
@@ -824,11 +829,6 @@ export interface components {
             /** Tag */
             tag: string;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /**
          * HealthResponse
          * @description Liveness response payload.
@@ -903,6 +903,28 @@ export interface components {
             prefix: string;
             /** Title */
             title: string;
+        };
+        /**
+         * Problem
+         * @description RFC 9457 problem detail body.
+         */
+        Problem: {
+            /** Code */
+            code: string;
+            /**
+             * Detail
+             * @default null
+             */
+            detail: string | null;
+            /** Status */
+            status: number;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @default about:blank
+             */
+            type: string;
         };
         /**
          * ReadyResponse
@@ -1052,17 +1074,34 @@ export interface components {
             /** Username */
             username: string;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
+        /**
+         * ValidationProblem
+         * @description Problem body for requests that fail parameter or body validation.
+         *
+         *     `detail` keeps the list shape published since 0.1.0.
+         */
+        ValidationProblem: {
+            /**
+             * Code
+             * @default invalid_request
+             */
+            code: string;
+            /** Detail */
+            detail: components["schemas"]["FieldError"][];
+            /**
+             * Status
+             * @default 422
+             */
+            status: number;
+            /**
+             * Title
+             * @default Request parameters or body are invalid.
+             */
+            title: string;
+            /**
+             * Type
+             * @default about:blank
+             */
             type: string;
         };
     };
@@ -1083,7 +1122,13 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_upload_version_api_v1_admin_guardrail_versions_post"];
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
             };
         };
         responses: {
@@ -1105,13 +1150,22 @@ export interface operations {
                     "application/json": components["schemas"]["ImportVersionResponse"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Missing or invalid credentials. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid CSRF token. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1147,13 +1201,31 @@ export interface operations {
                     "application/json": components["schemas"]["ImportVersionResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid CSRF token. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1180,13 +1252,13 @@ export interface operations {
                     "application/json": components["schemas"]["LoginResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1207,6 +1279,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid CSRF token. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     me_api_v1_auth_me_get: {
@@ -1225,6 +1315,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1249,13 +1348,22 @@ export interface operations {
                     "application/json": components["schemas"]["CategoryItem"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1269,6 +1377,10 @@ export interface operations {
                 review_before?: string | null;
                 review_after?: string | null;
                 sort?: "id_asc" | "review_asc" | "review_desc";
+                /**
+                 * @deprecated
+                 * @description Ignored. Page with `cursor`.
+                 */
                 after_id?: number | null;
                 cursor?: string | null;
                 limit?: number;
@@ -1288,13 +1400,22 @@ export interface operations {
                     "application/json": components["schemas"]["DeviationsPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1315,6 +1436,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuardrailVersionItem"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1347,13 +1477,22 @@ export interface operations {
                     "application/json": components["schemas"]["GuardrailSearchPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1384,13 +1523,22 @@ export interface operations {
                     "application/json": components["schemas"]["FacetsResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1417,13 +1565,22 @@ export interface operations {
                     "application/json": components["schemas"]["GuardrailDetailResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1468,13 +1625,22 @@ export interface operations {
                     "application/json": components["schemas"]["PackItem"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1535,6 +1701,24 @@ export interface operations {
                     "application/json": components["schemas"]["IngestResponse"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Repository or ref is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     get_report_api_v1_reports__report_id__get: {
@@ -1557,13 +1741,22 @@ export interface operations {
                     "application/json": components["schemas"]["ReportDetail"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1590,13 +1783,22 @@ export interface operations {
                     "application/json": components["schemas"]["ReportDiffResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1617,6 +1819,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RepoSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1642,13 +1853,22 @@ export interface operations {
                     "application/json": components["schemas"]["RepoSummary"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1674,13 +1894,22 @@ export interface operations {
                     "application/json": components["schemas"]["ReportListItem"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };

@@ -44,7 +44,8 @@ const FINDING_KEYS: Record<string, string> = {
   review_due_30d: "deviations.findingNames.review_due_30d",
   unknown_id: "deviations.findingNames.unknown_id",
   missing_epic: "deviations.findingNames.missing_epic",
-  missing_owner: "deviations.findingNames.missing_owner",
+  deprecated_id: "deviations.findingNames.deprecated_id",
+  threshold_mismatch: "deviations.findingNames.threshold_mismatch",
 };
 
 /** Resolve a localized label for a deviation finding code. */
