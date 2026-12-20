@@ -2,11 +2,20 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const SEGMENT_RE = /^[A-Za-z0-9_.-]+$/;
 
+// "." and ".." would move the URL out of the release folder.
+function isSegment(value) {
+  return typeof value === "string" && SEGMENT_RE.test(value) && !/^\.+$/.test(value);
+}
+
+function isRepo(value) {
+  const parts = typeof value === "string" ? value.split("/") : [];
+  return parts.length === 2 && parts.every(isSegment);
+}
+
 const lock = JSON.parse(readFileSync("api.lock", "utf8"));
-if (!REPO_RE.test(lock.repo) || !SEGMENT_RE.test(lock.tag) || !SEGMENT_RE.test(lock.spec_asset)) {
+if (!isRepo(lock.repo) || !isSegment(lock.tag) || !isSegment(lock.spec_asset)) {
   process.stderr.write("api.lock contains invalid repo, tag, or spec_asset\n");
   process.exit(1);
 }
