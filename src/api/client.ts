@@ -8,6 +8,10 @@ import type { components, paths } from "../generated/schema.ts";
 export type UserView = components["schemas"]["UserView"];
 /** Imported guardrails version metadata. */
 export type GuardrailVersionItem = components["schemas"]["GuardrailVersionItem"];
+/** Guardrail pack metadata item. */
+type PackItem = components["schemas"]["PackItem"];
+/** Guardrail category metadata item. */
+type CategoryItem = components["schemas"]["CategoryItem"];
 /** Paginated guardrails search page. */
 export type GuardrailSearchPage = components["schemas"]["GuardrailSearchPage"];
 /** Single guardrail row. */
@@ -128,6 +132,8 @@ export interface ForsetiApi {
   login(username: string, password: string): Promise<UserView>;
   logout(): Promise<void>;
   listVersions(): Promise<readonly GuardrailVersionItem[]>;
+  listPacks(version?: string | null): Promise<readonly PackItem[]>;
+  listCategories(version?: string | null): Promise<readonly CategoryItem[]>;
   searchGuardrails(params: GuardrailQueryParams): Promise<GuardrailSearchPage>;
   getFacets(params: FacetQueryParams): Promise<FacetsResponse>;
   getGuardrail(gid: string, version: string | null): Promise<GuardrailDetailResponse>;
@@ -145,6 +151,7 @@ export interface ClientOptions {
   readonly baseUrl?: string;
   readonly fetchImpl?: typeof fetch;
   readonly getCookie?: () => string;
+  readonly onUnauthorized?: () => void;
 }
 
 function deprecatedBool(value: "all" | "active" | "deprecated" | undefined): boolean | null {
@@ -157,9 +164,19 @@ function deprecatedBool(value: "all" | "active" | "deprecated" | undefined): boo
   return null;
 }
 
+function notifyUnauthorized(status: number, url: string, onUnauthorized?: () => void): void {
+  if (status === 401 && !url.includes("/api/v1/auth/")) {
+    onUnauthorized?.();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new window.Event("forseti:unauthorized"));
+    }
+  }
+}
+
 function buildCsrfFetch(
   fetchFn: typeof fetch,
   cookieFn: () => string,
+  onUnauthorized?: () => void,
 ): typeof fetch {
   return async (input, init) => {
     const req = input instanceof Request ? input : new Request(input, init);
@@ -171,7 +188,9 @@ function buildCsrfFetch(
       }
     }
     try {
-      return await fetchFn(new Request(req, { headers, credentials: "same-origin" }));
+      const res = await fetchFn(new Request(req, { headers, credentials: "same-origin" }));
+      notifyUnauthorized(res.status, req.url, onUnauthorized);
+      return res;
     } catch {
       throw new ApiError(0, "network_error");
     }
@@ -195,7 +214,7 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
   const fetchFn = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   const cookieFn = options.getCookie ?? (() => document.cookie);
   const baseUrl = options.baseUrl ?? window.location.origin;
-  const wrappedFetch = buildCsrfFetch(fetchFn, cookieFn);
+  const wrappedFetch = buildCsrfFetch(fetchFn, cookieFn, options.onUnauthorized);
   const client = createClient<paths>({ baseUrl, fetch: wrappedFetch });
 
   return {
@@ -213,6 +232,12 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
       }
     },
     listVersions: async () => unwrap(await client.GET("/api/v1/guardrail-versions")),
+    listPacks: async (version) =>
+      unwrap(await client.GET("/api/v1/packs", { params: { query: cleanQuery({ version }) } })),
+    listCategories: async (version) =>
+      unwrap(
+        await client.GET("/api/v1/categories", { params: { query: cleanQuery({ version }) } }),
+      ),
     searchGuardrails: async (p) =>
       unwrap(
         await client.GET("/api/v1/guardrails", {

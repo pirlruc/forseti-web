@@ -18,12 +18,14 @@ function FacetList({
   facetKey,
   buckets,
   selected,
+  labels,
   onToggle,
 }: {
   readonly title: string;
   readonly facetKey: FacetKey;
   readonly buckets: readonly { readonly value: string; readonly count: number }[];
   readonly selected: string | null;
+  readonly labels?: ReadonlyMap<string, string>;
   readonly onToggle: (key: FacetKey, value: string) => void;
 }): ReactNode {
   return (
@@ -33,13 +35,14 @@ function FacetList({
         <button
           key={bucket.value}
           type="button"
+          aria-pressed={selected === bucket.value}
           className={selected === bucket.value ? "facet-btn selected" : "facet-btn"}
           data-testid={`facet-${facetKey}-${bucket.value}`}
           onClick={() => {
             onToggle(facetKey, bucket.value);
           }}
         >
-          <span>{bucket.value}</span>
+          <span>{labels?.get(bucket.value) ?? bucket.value}</span>
           <span>{bucket.count}</span>
         </button>
       ))}
@@ -49,9 +52,13 @@ function FacetList({
 
 function GuardrailCard({
   item,
+  packLabels,
+  categoryLabels,
   onNavigate,
 }: {
   readonly item: GuardrailListItem;
+  readonly packLabels: ReadonlyMap<string, string>;
+  readonly categoryLabels: ReadonlyMap<string, string>;
   readonly onNavigate: (path: string) => void;
 }): ReactNode {
   const { t } = useTranslation();
@@ -67,9 +74,9 @@ function GuardrailCard({
         >
           {item.gid}
         </AppLink>
-        <span className="badge">{item.pack_dir}</span>
+        <span className="badge">{packLabels.get(item.pack_dir) ?? item.pack_dir}</span>
         <span className="badge">{item.kind}</span>
-        <span className="badge">{item.category}</span>
+        <span className="badge">{categoryLabels.get(item.category) ?? item.category}</span>
         {item.languages.map((lang) => (
           <span key={lang} className="badge">
             {lang}
@@ -98,6 +105,8 @@ function GuardrailsResults({
   items,
   total,
   nextCursor,
+  packLabels,
+  categoryLabels,
   onNavigate,
   onLoadMore,
 }: {
@@ -106,6 +115,8 @@ function GuardrailsResults({
   readonly items: readonly GuardrailListItem[];
   readonly total: number | null;
   readonly nextCursor: string | null;
+  readonly packLabels: ReadonlyMap<string, string>;
+  readonly categoryLabels: ReadonlyMap<string, string>;
   readonly onNavigate: (path: string) => void;
   readonly onLoadMore: (cursor: string) => void;
 }): ReactNode {
@@ -117,14 +128,24 @@ function GuardrailsResults({
           {t("guardrails.totalCount", { shown: items.length, total })}
         </p>
       ) : null}
-      {loading ? <p data-testid="guardrails-loading">{t("app.loading")}</p> : null}
+      {loading ? (
+        <p role="status" aria-live="polite" data-testid="guardrails-loading">
+          {t("app.loading")}
+        </p>
+      ) : null}
       {!loading && items.length === 0 ? (
         <p className="card" data-testid="guardrails-empty">
           {t("guardrails.empty")}
         </p>
       ) : null}
       {items.map((item) => (
-        <GuardrailCard key={item.id} item={item} onNavigate={onNavigate} />
+        <GuardrailCard
+          key={item.id}
+          item={item}
+          packLabels={packLabels}
+          categoryLabels={categoryLabels}
+          onNavigate={onNavigate}
+        />
       ))}
       {nextCursor !== null ? (
         <button
@@ -145,6 +166,9 @@ function GuardrailsResults({
 function FacetSidebar({
   facets,
   selected,
+  hasActiveFilters,
+  packLabels,
+  categoryLabels,
   facetsOpen,
   onToggleOpen,
   onClear,
@@ -157,6 +181,9 @@ function FacetSidebar({
     readonly language: string | null;
     readonly category: string | null;
   };
+  readonly hasActiveFilters: boolean;
+  readonly packLabels: ReadonlyMap<string, string>;
+  readonly categoryLabels: ReadonlyMap<string, string>;
   readonly facetsOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly onClear: () => void;
@@ -175,7 +202,12 @@ function FacetSidebar({
         {t("guardrails.facets.toggle")}
       </button>
       <div className={facetsOpen ? "facets-panel" : "facets-panel collapsed"}>
-        <button type="button" data-testid="clear-filters" onClick={onClear}>
+        <button
+          type="button"
+          data-testid="clear-filters"
+          disabled={!hasActiveFilters}
+          onClick={onClear}
+        >
           {t("guardrails.facets.clear")}
         </button>
         {facets !== null ? (
@@ -192,6 +224,7 @@ function FacetSidebar({
               facetKey="pack"
               buckets={facets.packs}
               selected={selected.pack}
+              labels={packLabels}
               onToggle={onToggle}
             />
             <FacetList
@@ -206,6 +239,7 @@ function FacetSidebar({
               facetKey="category"
               buckets={facets.categories}
               selected={selected.category}
+              labels={categoryLabels}
               onToggle={onToggle}
             />
           </>
@@ -379,6 +413,24 @@ function extractGuardrailsMeta(
   };
 }
 
+function useGuardrailLabels(api: ForsetiApi, version: string | null) {
+  const loadMeta = useCallback(async () => {
+    const [packs, categories] = await Promise.all([
+      api.listPacks(version).catch(() => []),
+      api.listCategories(version).catch(() => []),
+    ]);
+    return {
+      packLabels: new Map(packs.map((p) => [p.dir, p.title])),
+      categoryLabels: new Map(categories.map((c) => [c.token, c.label])),
+    };
+  }, [api, version]);
+  const labelsRes = useAsyncData(loadMeta);
+  return {
+    packLabels: labelsRes.data?.packLabels ?? new Map<string, string>(),
+    categoryLabels: labelsRes.data?.categoryLabels ?? new Map<string, string>(),
+  };
+}
+
 /** Searchable, faceted, cursor-paginated `/guardrails` catalog browser. */
 export function GuardrailsPage({
   api,
@@ -418,6 +470,8 @@ export function GuardrailsPage({
 
   const loadVersions = useCallback(() => api.listVersions(), [api]);
   const versionsRes = useAsyncData(loadVersions);
+  const { packLabels, categoryLabels } = useGuardrailLabels(api, version);
+
   const loadPage = useCallback(async () => {
     const [page, facets] = await Promise.all([
       api.searchGuardrails({ q: debouncedQ, pack, kind, language, category, version, deprecated, cursor: null }),
@@ -480,6 +534,9 @@ export function GuardrailsPage({
         <FacetSidebar
           facets={meta.facets}
           selected={{ kind, pack, language, category }}
+          hasActiveFilters={activeChips.length > 0 || state.q !== "" || deprecated !== "all"}
+          packLabels={packLabels}
+          categoryLabels={categoryLabels}
           facetsOpen={facetsOpen}
           onToggleOpen={() => {
             setFacetsOpen((open) => !open);
@@ -497,6 +554,8 @@ export function GuardrailsPage({
           items={merged.items}
           total={meta.total}
           nextCursor={merged.nextCursor}
+          packLabels={packLabels}
+          categoryLabels={categoryLabels}
           onNavigate={onNavigate}
           onLoadMore={(cursor) => {
             void pager.loadMore(cursor);

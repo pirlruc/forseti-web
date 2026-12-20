@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+### Added
+
+- Dynamic `document.title` per route, inline SVG favicon, `aria-pressed` on facets, `role="tablist"`/`role="tab"`/`aria-selected` on deviation tabs, and `role="status"`/`aria-live="polite"` on loading and status banners.
+- Pack and category human labels from `/api/v1/packs` and `/api/v1/categories`, disabled empty `"Clear filters"`, `deprecated` badges in version history, `"—"` and `latest_status` badge on `/repos`, `Intl.DateTimeFormat` timestamps + monospace `guardrails_commit` on `/repos/:owner/:name`, `badge-warn` vs `badge-danger` differentiation on `/deviations`, and `"Importing…"` + empty state on `/admin/import`.
+
+### Fixed
+
+- Preserve deep-link across login, surface `/auth/me` non-401 errors with retry, redirect authenticated `/login`, and reset session on mid-session `401`.
+- Guard `decodeURIComponent` with `try/catch` in route parsing.
+- Preserve tag input on fetch error and reset file input after successful upload on `/admin/import`.
+- Use unique row `data-testid` (`deviation-row-<id>`) and align diff badge semantics (`badge-danger` for added, `badge-ok` for removed).
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
