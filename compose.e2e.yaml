@@ -48,6 +48,8 @@ services:
     build:
       context: ./e2e
       dockerfile: Dockerfile.api
+      additional_contexts:
+        web-assets: ./dist
       args:
         BASE_IMAGE: ${FORSETI_API_IMAGE:-forseti:local}
     restart: "no"
