@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Update npm packages (i18next 27.2.12, jsdom, knip, tsx) and Playwright to 1.66.0 with its matching browser image.
 - Dependabot no longer proposes Node majors for the test sidecar alone. Node 25 is past its end of life.
 
+### Fixed
+
+- `scripts/generate-api.mjs` rejects `.` and `..` in `api.lock`. They could point the download at another page on github.com. The hash check already refused any other file.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added
