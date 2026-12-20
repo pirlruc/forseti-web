@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, RepoSummary } from "../api/client.ts";
 import { AppLink } from "../components/AppLink.tsx";
+import { formatTimestamp } from "../i18n/format.ts";
 import { translateError } from "../i18n/index.ts";
 import { useAsyncData } from "../state/useAsyncData.ts";
 
@@ -158,7 +159,11 @@ export function ReposPage({
                         {repo.findings_count}
                       </span>
                     </td>
-                    <td>{repo.last_report_at ?? ""}</td>
+                    <td>
+                      {repo.last_report_at === null
+                        ? t("repos.emptyDash")
+                        : formatTimestamp(repo.last_report_at)}
+                    </td>
                   </tr>
                 );
               })}

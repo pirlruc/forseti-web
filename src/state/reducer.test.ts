@@ -138,7 +138,7 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
     assert.deepEqual(deviationQueryForState(expired, today), {
       finding: "review_expired",
       review_after: null,
-      review_before: "2026-12-08",
+      review_before: "2026-12-07",
     });
     const due = deviationsReducer(expired, { type: "setTab", tab: "review_due_30d" });
     assert.deepEqual(deviationQueryForState(due, today), {
@@ -156,7 +156,7 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
       queryStr,
       "?tab=review_due_30d&finding=missing_epic&repo=pirlruc%2Fdemo&gid=PY-TEST-002&sort=review_asc",
     );
-    const synced = deviationsReducer(INITIAL_DEVIATIONS_STATE, { type: "sync", search: queryStr });
+    const synced = parseDeviationsQuery(queryStr);
     assert.equal(synced.repo, "pirlruc/demo");
     assert.equal(synced.sort, "review_asc");
     assert.equal(serializeDeviationsQuery(INITIAL_DEVIATIONS_STATE), "");

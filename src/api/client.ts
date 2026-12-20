@@ -52,6 +52,14 @@ export class ApiError extends Error {
   }
 }
 
+function decodeCookieValue(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 /** Extract the active Forseti CSRF cookie value from a `document.cookie` string. */
 export function readCsrfToken(cookieHeader: string): string | null {
   const names = ["__Host-forseti_csrf", "forseti_csrf"];
@@ -62,7 +70,7 @@ export function readCsrfToken(cookieHeader: string): string | null {
     }
     const name = part.slice(0, eq).trim();
     if (names.includes(name)) {
-      return decodeURIComponent(part.slice(eq + 1).trim());
+      return decodeCookieValue(part.slice(eq + 1).trim());
     }
   }
   return null;

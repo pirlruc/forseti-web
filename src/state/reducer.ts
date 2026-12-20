@@ -89,9 +89,6 @@ export function guardrailsReducer(
   if (action.type === "clearFilters") {
     return { ...INITIAL_GUARDRAILS_STATE, version: state.version };
   }
-  if (action.type === "sync") {
-    return parseGuardrailsQuery(action.search);
-  }
   const paged = resolveNextCursor(state.cursor, state.seenCursors, action.nextCursor);
   return { ...state, ...paged };
 }
@@ -119,9 +116,6 @@ export function deviationsReducer(
   }
   if (action.type === "setSort") {
     return resetDevPagination(state, { sort: action.value });
-  }
-  if (action.type === "sync") {
-    return parseDeviationsQuery(action.search);
   }
   const paged = resolveNextCursor(state.cursor, state.seenCursors, action.nextCursor);
   return { ...state, ...paged };
@@ -232,6 +226,8 @@ export function serializeDeviationsQuery(state: DeviationsState): string {
   return encoded === "" ? "" : `?${encoded}`;
 }
 
+const DAY_MS = 86_400_000;
+
 /** Compute the `review_after`, `review_before`, and `finding` API parameters for a deviation tab. */
 export function deviationQueryForState(
   state: DeviationsState,
@@ -245,11 +241,12 @@ export function deviationQueryForState(
     return {
       finding: state.finding ?? "review_expired",
       review_after: null,
-      review_before: formatIsoDate(today),
+      // The API bound is inclusive, and a review due today has not expired.
+      review_before: formatIsoDate(new Date(today.getTime() - DAY_MS)),
     };
   }
   if (state.tab === "review_due_30d") {
-    const due = new Date(today.getTime() + 30 * 86_400_000);
+    const due = new Date(today.getTime() + 30 * DAY_MS);
     return {
       finding: state.finding,
       review_after: formatIsoDate(today),

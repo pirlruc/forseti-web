@@ -13,11 +13,21 @@ import { LoginPage } from "./pages/LoginPage.tsx";
 import { RepoDetailPage } from "./pages/RepoDetailPage.tsx";
 import { ReposPage } from "./pages/ReposPage.tsx";
 import { parseRoute, type AppRoute } from "./state/reducer.ts";
-import { useAsyncData } from "./state/useAsyncData.ts";
+import { errorCodeOf, useAsyncData } from "./state/useAsyncData.ts";
+import { useTheme } from "./state/useTheme.ts";
 
 ensureI18n();
 
 const FALLBACK_ERROR = "unknown";
+
+function currentUrl(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+/** Return the address to reopen after sign-in, or null when there is nothing worth keeping. */
+function resumableUrl(url: string): string | null {
+  return url.startsWith("/login") || url === "/" ? null : url;
+}
 
 function splitUrl(url: string): { readonly pathname: string; readonly search: string } {
   const qIndex = url.indexOf("?");
@@ -121,18 +131,21 @@ export function App({
   readonly debounceMs?: number;
 }): ReactNode {
   const { t } = useTranslation();
-  const [url, setUrl] = useState(
-    () => initialPath ?? `${window.location.pathname}${window.location.search}`,
-  );
+  const { theme, toggleTheme } = useTheme();
+  // The visit number remounts the page, so every navigation starts from its URL alone.
+  const [location, setLocation] = useState(() => ({ url: initialPath ?? currentUrl(), visit: 0 }));
+  const { url, visit } = location;
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const [overrideUser, setOverrideUser] = useState<UserView | null | undefined>(undefined);
-  const [intendedUrl, setIntendedUrl] = useState<string | null>(() => {
-    const init = initialPath ?? `${window.location.pathname}${window.location.search}`;
-    return init.startsWith("/login") || init === "/" ? null : init;
-  });
+  const [intendedUrl, setIntendedUrl] = useState<string | null>(() => resumableUrl(url));
 
   const navigate = useCallback((nextUrl: string) => {
-    window.history.pushState(null, "", nextUrl);
-    setUrl(nextUrl);
+    if (nextUrl === currentUrl()) {
+      window.history.replaceState(null, "", nextUrl);
+    } else {
+      window.history.pushState(null, "", nextUrl);
+    }
+    setLocation((prev) => ({ url: nextUrl, visit: prev.visit + 1 }));
   }, []);
 
   const syncGuardrailsSearch = useCallback((nextSearch: string) => {
@@ -147,9 +160,12 @@ export function App({
 
   useEffect(() => {
     const onPopState = () => {
-      setUrl(`${window.location.pathname}${window.location.search}`);
+      setLocation((prev) => ({ url: currentUrl(), visit: prev.visit + 1 }));
     };
     const onUnauthorized = () => {
+      // Parallel requests report the same expired session, and only the first still sees the page.
+      const resume = resumableUrl(currentUrl());
+      setIntendedUrl((prev) => resume ?? prev);
       setOverrideUser(null);
       navigate("/login");
     };
@@ -175,12 +191,18 @@ export function App({
   );
 
   async function handleLogout(): Promise<void> {
+    setLogoutFailed(false);
     try {
       await api.logout();
-    } finally {
-      setOverrideUser(null);
-      navigate("/login");
+    } catch (err) {
+      if (errorCodeOf(err) !== "unauthenticated") {
+        setLogoutFailed(true);
+        return;
+      }
     }
+    setIntendedUrl(null);
+    setOverrideUser(null);
+    navigate("/login");
   }
 
   const user = overrideUser !== undefined ? overrideUser : meRes.data;
@@ -229,10 +251,17 @@ export function App({
     <AppShell
       user={user}
       route={route}
+      theme={theme}
+      onToggleTheme={toggleTheme}
       onNavigate={navigate}
       onLogout={() => void handleLogout()}
     >
-      <ErrorBoundary>
+      {logoutFailed ? (
+        <div className="alert-error" role="alert" data-testid="logout-error">
+          {t("app.logoutFailed")}
+        </div>
+      ) : null}
+      <ErrorBoundary key={visit}>
         {renderAuthedPage(
           route,
           api,

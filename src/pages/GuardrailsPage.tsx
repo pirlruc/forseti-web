@@ -292,7 +292,7 @@ function GuardrailsControls({
             onVersion(e.target.value === "" ? null : e.target.value);
           }}
         >
-          <option value="">{t("guardrails.facets.allOption")}</option>
+          <option value="">{t("guardrails.versionLatest")}</option>
           {versions.map((ver) => (
             <option key={ver.id} value={ver.tag}>
               {ver.tag}
@@ -450,12 +450,6 @@ export function GuardrailsPage({
   const [debouncedQ, setDebouncedQ] = useState(state.q);
   const [facetsOpen, setFacetsOpen] = useState(false);
   const { pack, kind, language, category, version, deprecated } = state;
-
-  useEffect(() => {
-    const parsed = parseGuardrailsQuery(initialSearch);
-    dispatch({ type: "sync", search: initialSearch });
-    setDebouncedQ(parsed.q);
-  }, [initialSearch]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

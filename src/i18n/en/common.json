@@ -25,7 +25,8 @@
       "repos": "Repositories",
       "deviations": "Deviations",
       "adminImport": "Import"
-    }
+    },
+    "logoutFailed": "Sign-out failed, so your session may still be active. Try again, or clear this site's cookies."
   },
   "login": {
     "title": "Sign in to Forseti",
@@ -50,15 +51,15 @@
       "language": "Language",
       "category": "Category",
       "clear": "Clear filters",
-      "toggle": "Filters",
-      "allOption": "All"
+      "toggle": "Filters"
     },
     "totalCount": "{{shown}} of {{total}} guardrails",
     "loadingMore": "Loading more…",
     "empty": "No guardrails match the active filters.",
     "loadMore": "Load more",
     "deprecatedBadge": "Deprecated",
-    "removeChip": "Remove {{label}} filter"
+    "removeChip": "Remove {{label}} filter",
+    "versionLatest": "Latest"
   },
   "detail": {
     "back": "Back to guardrails",
@@ -116,7 +117,9 @@
     "reportDetailTitle": "Report {{tag}}",
     "closeDetail": "Close",
     "reportNoDeviations": "No deviations recorded in this report.",
-    "diffValueChange": "{{before}} → {{after}}"
+    "diffValueChange": "{{before}} → {{after}}",
+    "reportDetailHeading": "Report details",
+    "reportOption": "{{tag}} ({{sha}})"
   },
   "deviations": {
     "title": "Current deviations",
@@ -142,7 +145,8 @@
       "review_due_30d": "Review due ≤ 30d",
       "unknown_id": "Unknown guardrail ID",
       "missing_epic": "Missing epic",
-      "missing_owner": "Missing owner"
+      "deprecated_id": "Deprecated guardrail ID",
+      "threshold_mismatch": "Threshold differs from catalog"
     }
   },
   "import": {
