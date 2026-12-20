@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       "dist/**",
       "coverage/**",
+      ".stryker-tmp/**",
       "src/generated/**",
       "scripts/**",
       "e2e/**",
