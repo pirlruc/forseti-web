@@ -30,6 +30,15 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
+      - name: Check that the tag matches package.json
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'require("./package.json").version')"
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION}"
+            exit 1
+          fi
+
       - name: Build and package deterministic SPA tarball
         run: |
           set -euo pipefail
@@ -50,7 +59,7 @@ jobs:
       contents: write
       id-token: write # CI-038: keyless cosign + provenance attestation
       attestations: write
-    uses: pirlruc/commondevops/.github/workflows/common-release-sign.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-sign.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       tag: ${{ github.ref_name }}
       release_artifact: release-assets

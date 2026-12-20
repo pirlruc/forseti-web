@@ -33,6 +33,7 @@ bash scripts/check-submodule-pins.sh
 
 # Node 24 parity: prefer host node >= 24, otherwise run in pinned node:24-slim.
 run_node_checks() {
+	npm ci --no-fund --no-audit
 	npm run lint
 	npm run typecheck
 	npm run test:coverage
@@ -45,6 +46,7 @@ if command -v node >/dev/null 2>&1 && [ "$(node -p 'Number(process.versions.node
 else
 	docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
 		-v "${ROOT}:/work" -w /work "${NODE_IMAGE}" sh -eu -c '
+			npm ci --no-fund --no-audit
 			npm run lint
 			npm run typecheck
 			npm run test:coverage

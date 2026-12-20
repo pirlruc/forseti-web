@@ -60,7 +60,7 @@ jobs:
           npm run build
 
       - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.1.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -108,16 +108,16 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@dd23f7c382691b2481641cd45c38bb0ef5ad3211 # 6.16.1
+    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
     with:
       compose_files: compose.e2e.yaml
       blocking: true
-      scripts_ref: dd23f7c382691b2481641cd45c38bb0ef5ad3211
+      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
 
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
       shell_scripts: scripts/*.sh
@@ -137,25 +137,25 @@ jobs:
       run_hygiene: true
       hygiene_owners: pirlruc,NjordLabs,NidavellirMetal
       hygiene_allowed_repos: pirlruc/forseti-web,pirlruc/forseti-api,pirlruc/forseti-report-action,pirlruc/guardrails,pirlruc/github-scaffold,pirlruc/methodologies,pirlruc/*devops
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       pin_script: scripts/check-submodule-pins.sh
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   secrets-sast:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   supply-chain:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -164,17 +164,17 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
       blocking: true
 
   scaffold-verify:
@@ -182,10 +182,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
-      scripts_ref: 1a22d46de18ac1d0d427c708d455329da387fada
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -194,7 +194,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       languages: javascript-typescript,actions
 
@@ -202,7 +202,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
 
   required:
     if: always()
@@ -219,6 +219,6 @@ jobs:
       - codeql
       - dependency-review
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@1a22d46de18ac1d0d427c708d455329da387fada # v6.19.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       results: ${{ toJSON(needs) }}
