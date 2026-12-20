@@ -20,7 +20,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 - `nodedevops`: `1.4.0` (`7b21c748677de117970eaf8dfdc06b0c2c7fcc48`)
 - `commondevops`: `v6.20.1` (`b42163fe5b4b922f545fb1811d0397ac1d70af08`), also the source of `scripts/check_suppressions.py` and `scripts/suppression_*.py`
 - `containerdevops`: `6.17.1` (`0932e93c135aff3a2fc90c358cd45a8cdbc13f4a`)
-- `@playwright/test` & `mcr.microsoft.com/playwright`: `v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5`
+- `@playwright/test` & `mcr.microsoft.com/playwright`: `v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe`
 
 ## Delivery status
 
@@ -45,6 +45,7 @@ bash scripts/check-ci-local.sh
 - **npm `overrides`:** `package.json` raises `minimatch` for `@stryker-mutator/core` and `qs` for `typed-rest-client`, because both pin vulnerable versions. Remove an override once upstream moves.
 - **Pages remount on navigation:** `App` gives each visit a new key, so a page reads its filters from the URL once. Do not add effects that copy the URL into state.
 - **Suppression gate reads commits:** `scripts/check_suppressions.py` compares commits with `main`. Commit before you rely on its result.
+- **Playwright:** `@playwright/test` and the browser image must have the same version. Dependabot raises only the npm package, so raise the image in `ci.yml` and `scripts/check-ci-local.sh` in the same pull request.
 - **StrykerJS:** The command runner needs `ps`, which `node:24-slim` lacks. Use the Playwright image.
 
 ## Suggested next work
