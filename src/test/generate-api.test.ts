@@ -36,11 +36,11 @@ const invalid: [string, unknown][] = [
 ];
 
 for (const [name, lock] of invalid) {
-  test(`api.lock is rejected when the path can leave the release: ${name}`, () => {
+  void test(`api.lock is rejected when the path can leave the release: ${name}`, () => {
     assert.match(generateWith(lock), /api\.lock contains invalid/);
   });
 }
 
-test("a normal api.lock passes the path check and reaches the hash check", () => {
+void test("a normal api.lock passes the path check and reaches the hash check", () => {
   assert.match(generateWith(valid), /does not match api\.lock/);
 });
