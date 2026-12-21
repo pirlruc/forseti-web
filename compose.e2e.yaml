@@ -51,7 +51,7 @@ services:
       additional_contexts:
         web-assets: ./dist
       args:
-        BASE_IMAGE: ${FORSETI_API_IMAGE:-forseti:local}
+        BASE_IMAGE: ${FORSETI_API_IMAGE:-ghcr.io/pirlruc/forseti@sha256:9b635136b77a0e219423327e65e8cde07adb3983c804caa540c6e499f4a9292a}
     restart: "no"
     mem_limit: 512m
     read_only: true

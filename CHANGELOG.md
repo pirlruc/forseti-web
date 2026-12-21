@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The E2E API image defaults to the digest in `api.lock`, not to an unpinned local tag. A test keeps the copies equal.
 - The scheduled Scorecard workflow starts. GitHub rejected it, because the caller did not match the reusable workflow. The local checks now compare every caller with its pinned workflow.
 - `scripts/generate-api.mjs` rejects `.` and `..` in `api.lock`. They could point the download at another page on github.com. The hash check already refused any other file.
 

@@ -41,6 +41,7 @@ bash scripts/check-ci-local.sh
 
 - **Host Node 22 vs Node 24 (`NODE-RUN-001`):** Local hosts running Node 22 run `npm` / `node` commands inside digest-pinned `node:24-slim` via `scripts/check-ci-local.sh` so coverage and lockfile behavior match `nodedevops` `1.3.0`.
 - **TypeScript 6 + `openapi-typescript@7.13.0`:** `.npmrc` sets `legacy-peer-deps=true` (matching `moneta-web`).
+- **API image digest:** `api.lock`, `e2e/Dockerfile.api`, and `compose.e2e.yaml` hold the same digest, and `src/test/hygiene.test.ts` checks it. Change all three together. To test a local API build, set `FORSETI_API_IMAGE=forseti:local`.
 - **E2E serves `dist/`:** `e2e/Dockerfile.api` copies this checkout's `dist/` over the SPA inside the API image. Run `npm run build` first. The first Playwright test fails when the served page is not that build.
 - **npm `overrides`:** `package.json` raises `minimatch` for `@stryker-mutator/core` and `qs` for `typed-rest-client`, because both pin vulnerable versions. Remove an override once upstream moves.
 - **Pages remount on navigation:** `App` gives each visit a new key, so a page reads its filters from the URL once. Do not add effects that copy the URL into state.
@@ -52,4 +53,4 @@ bash scripts/check-ci-local.sh
 
 - No open items. See the issue list.
 
-*Last updated: 2026-12-20 — wave 3 fixes and `forseti-api` `v0.3.0`.*
+*Last updated: 2026-12-21 — the scheduled workflows start, and the E2E API image is pinned by digest.*

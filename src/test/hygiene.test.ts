@@ -27,3 +27,12 @@ void describe("public repository synthetic fixture hygiene (A1)", () => {
     }
   });
 });
+
+void describe("E2E image pin", () => {
+  void it("defaults the API image to the digest in api.lock", () => {
+    const { image } = JSON.parse(readFileSync("api.lock", "utf8")) as { readonly image: string };
+    assert.match(image, /@sha256:[0-9a-f]{64}$/);
+    assert.ok(readFileSync("e2e/Dockerfile.api", "utf8").includes(`ARG BASE_IMAGE=${image}\n`));
+    assert.ok(readFileSync("compose.e2e.yaml", "utf8").includes(`\${FORSETI_API_IMAGE:-${image}}`));
+  });
+});
