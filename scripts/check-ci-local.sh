@@ -28,6 +28,7 @@ python3 scripts/validate-yaml.py \
 	.github/workflows/release.yml \
 	.github/workflows/stryker.yml \
 	.github/workflows/scorecard.yml
+python3 .github/scaffold/scripts/check-reusable-callers.py .github/workflows/*.yml
 python3 scripts/check_suppressions.py --base main
 bash scripts/check-submodule-pins.sh
 
