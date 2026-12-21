@@ -241,3 +241,16 @@ milestones:
             guardrail_refs:
               - CI-008
               - CI-034
+          - id: FRW-WEB-003-T5
+            status: done
+            title: Pin the E2E API image by digest
+            instructions:
+              files:
+                - e2e/Dockerfile.api
+                - compose.e2e.yaml
+                - src/test/hygiene.test.ts
+            verification:
+              - the hygiene test fails before the change and passes after
+              - Scorecard reports no unpinned container image
+            guardrail_refs:
+              - CI-008

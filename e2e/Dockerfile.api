@@ -1,5 +1,6 @@
 # Ephemeral E2E image for local and CI Playwright runs (unpublished).
 # It serves this checkout's dist/ instead of the SPA release bundled with the API image.
-ARG BASE_IMAGE=forseti:local
+# The default is the image in api.lock. src/test/hygiene.test.ts keeps them equal.
+ARG BASE_IMAGE=ghcr.io/pirlruc/forseti@sha256:9b635136b77a0e219423327e65e8cde07adb3983c804caa540c6e499f4a9292a
 FROM ${BASE_IMAGE}
 COPY --from=web-assets / /app/web/
