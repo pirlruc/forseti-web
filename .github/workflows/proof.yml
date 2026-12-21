@@ -1,0 +1,54 @@
+name: proof
+on:
+  pull_request:
+permissions: {}
+jobs:
+  quality:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@355a342672d744b4964236d2aaa9c8aecd965cd9
+    with:
+      devops_ref: 355a342672d744b4964236d2aaa9c8aecd965cd9
+      lint_command: npm run lint
+      typecheck_command: npm run typecheck
+      test_command: npm run test:coverage
+      coverage_report: coverage/lcov.info
+      strict_tsconfigs: tsconfig.json
+      build_command: npm run build
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+  dist:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-dist.yml@355a342672d744b4964236d2aaa9c8aecd965cd9
+    with:
+      devops_ref: 355a342672d744b4964236d2aaa9c8aecd965cd9
+      file_name: forseti-web-dist.tar.gz
+      verify_reproducible: true
+  e2e:
+    permissions:
+      contents: read
+      packages: read
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@355a342672d744b4964236d2aaa9c8aecd965cd9
+    with:
+      devops_ref: 355a342672d744b4964236d2aaa9c8aecd965cd9
+      playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      base_url: http://127.0.0.1:8090
+      compose_files: compose.e2e.yaml
+      build_command: npm run build
+      prepare_command: |
+        password="$(openssl rand -hex 16)"
+        secret="$(openssl rand -hex 32)"
+        echo "::add-mask::${password}"
+        echo "::add-mask::${secret}"
+        {
+          echo "E2E_DB_PASS=${password}"
+          echo "POSTGRES_PASSWORD=${password}"
+          echo "FORSETI_SESSION_SECRET=${secret}"
+          echo "FORSETI_API_IMAGE=$(jq -r .image api.lock)"
+        } >>"${GITHUB_ENV}"
+      seed_command: |
+        docker compose exec -T api forseti create-admin --username admin --display-name "E2E Admin" --password forseti-e2e-password-123
+        node e2e/seed-e2e.mjs
+      run_axe: true
+      axe_pages: /
